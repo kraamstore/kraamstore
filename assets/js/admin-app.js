@@ -48,8 +48,9 @@
         '<div class="sisi-latar" data-tutup-sisi></div>' +
         '<div class="utama"><header class="atas"><button class="ikon-btn hanya-hp" data-buka-sisi aria-label="Buka menu">' + ikon('menu') + '</button><h1 id="judul-hal" tabindex="-1"></h1>' +
         '<div class="atas-aksi"><span class="status-pil" id="status-pil"></span><button class="btn btn-garis" data-pratinjau>' + ikon('eye') + '<span class="sembunyi-hp">Pratinjau</span></button><button class="btn btn-aksen" data-publikasi>' + ikon('send') + '<span class="sembunyi-hp">Publikasikan</span></button></div></header>' +
-        '<main id="isi" tabindex="-1"></main></div>';
+        '<div id="bilah-info" role="status"></div><main id="isi" tabindex="-1"></main></div>';
       app.gambarStatus();
+      app.gambarBilah(); K.Tayang.mulai();
       K.Router.tampilkan();
       // ambil lebih dulu saat idle
       K.Data.prefetch([['dash.data', {}], ['publikasi.riwayat', {}], ['integrasi.status', {}]]);
@@ -57,10 +58,71 @@
     tandaiMenu: function (id) { $$('[data-menu]').forEach(function (a) { var on = a.getAttribute('data-menu') === id; a.classList.toggle('aktif', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); tutupSisi(); },
     gambarStatus: function () {
       var el = $('#status-pil'); if (!el || !K.S) return;
-      var s = K.S.status || {};
-      el.className = 'status-pil ' + (s.adaPerubahan ? 'pil-kuning' : 'pil-hijau');
-      el.innerHTML = '<i></i>' + (s.adaPerubahan ? 'Belum dipublikasikan' : 'Semua sudah terbit');
+      var s = K.S.status || {}, t = K.Tayang.info().keadaan;
+      el.className = 'status-pil ' + (t === 'macet' ? 'pil-merah' : s.adaPerubahan || t === 'tunggu' ? 'pil-kuning' : 'pil-hijau');
+      el.innerHTML = '<i></i>' + (t === 'macet' ? 'Belum tayang di Vercel' : t === 'tunggu' ? 'Menunggu Vercel…' : s.adaPerubahan ? 'Draf belum tayang' : 'Sudah tayang');
+      el.setAttribute('aria-label', el.textContent);
       el.title = s.terakhirDipublikasikan ? 'Terakhir terbit ' + K.tgl(s.terakhirDipublikasikan, true) : 'Belum pernah dipublikasikan';
+    },
+    /* Peringatan menetap di atas halaman: backend lama atau berkas admin lama di browser. */
+    bilah: {},
+    gambarBilah: function () {
+      var w = $('#bilah-info'); if (!w) return;
+      var h = '';
+      if (app.bilah.backend) h += '<div class="bilah-galat">' + ikon('alert') + '<div><b>Apps Script masih versi lama (' + esc(app.bilah.backend) + ', butuh ' + K.BUTUH + ').</b> Pengaturan baru tidak akan tersimpan. Tempel berkas <code>.gs</code> yang baru, lalu <b>Deploy › Kelola deployment › ✏ › Versi baru › Deploy</b>. Menyimpan dengan Ctrl+S saja tidak cukup.</div></div>';
+      if (app.bilah.admin) h += '<div class="bilah-baru">' + ikon('refresh') + '<div>Dashboard ini sudah diperbarui, tetapi browser Anda masih memakai versi lama.</div><button type="button" class="btn btn-primer kecil" data-muat-admin>Muat ulang</button></div>';
+      w.innerHTML = h;
+    }
+  };
+  function angkaVersi(v) { return String(v || '0').split('.').reduce(function (a, x) { return a * 1000 + (parseInt(x, 10) || 0); }, 0); }
+  K.cekBackend = function (v) {
+    var lama = v === 'lama' || !v || angkaVersi(v) < angkaVersi(K.BUTUH), nilai = lama ? (v === 'lama' || !v ? '1.x' : v) : '';
+    if (app.bilah.backend === nilai) return;
+    if (v === 'lama' && app.bilah.backend) return;
+    app.bilah.backend = nilai; app.gambarBilah();
+  };
+
+  /* ---------------- pemantau tayang: mencocokkan versi terbit dengan yang benar-benar dilayani Vercel ---------------- */
+  var BATAS_TAYANG = 5 * 60000;
+  var Tayang = K.Tayang = {
+    target: K.simpan.get('kraam_tayang', null), hidup: null, jam: 0,
+    ambil: function () {
+      var baca = function (n) { return fetch(K.BASE + 'data/' + n + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); };
+      return baca('tayang.json').catch(function () { return baca('versi.json'); }).then(function (d) {
+        Tayang.hidup = d;
+        var cap = document.documentElement.getAttribute('data-cap-admin');
+        if (cap && d.admin && d.admin !== cap && !app.bilah.admin) { app.bilah.admin = true; app.gambarBilah(); }
+        return d;
+      });
+    },
+    sampai: function () { var t = this.target, h = this.hidup; return !!(t && h && (h.v > t.v || (h.v === t.v && (!t.waktu || !h.waktu || h.waktu >= t.waktu)))); },
+    info: function () {
+      if (!this.target || this.sampai()) return { keadaan: 'tayang' };
+      return { keadaan: Date.now() - this.target.mulai > BATAS_TAYANG ? 'macet' : 'tunggu', detik: Math.round((Date.now() - this.target.mulai) / 1000) };
+    },
+    html: function () {
+      var i = this.info(), t = this.target;
+      if (i.keadaan === 'tunggu') return '<p class="tayang tunggu"><span class="pemutar"></span> Terkirim. Menunggu Vercel memasang versi ' + t.v + '… ' + i.detik + ' detik</p>';
+      if (i.keadaan === 'macet') return '<div class="tayang macet">' + ikon('alert') + '<div><b>Versi ' + t.v + ' sudah di GitHub, tetapi situs masih melayani versi ' + esc((this.hidup || {}).v || '?') + '.</b><br>Buka Vercel › Deployments. Status <b>Error</b>: buka log-nya. Tidak ada deployment baru: cek apakah batas 100 deployment per hari sudah habis, dan apakah repo di Vercel sama dengan di Integrasi GitHub.</div></div>';
+      return t ? '<p class="tayang beres">' + ikon('check') + ' Versi ' + t.v + ' sudah tayang di situs.</p>' : '';
+    },
+    gambar: function () { app.gambarStatus(); $$('[data-tayang]').forEach(function (el) { el.innerHTML = Tayang.html(); }); },
+    pantau: function (v, waktu, mulai) { this.target = { v: Number(v), waktu: waktu || '', mulai: mulai || Date.now() }; K.simpan.set('kraam_tayang', this.target); this.putar(); },
+    putar: function () {
+      clearTimeout(this.jam);
+      var self = this;
+      this.ambil().catch(function () { }).then(function () {
+        self.gambar();
+        if (!self.target || !K.S) return;
+        if (self.sampai()) { if (!self.target.beres) { self.target.beres = true; K.simpan.set('kraam_tayang', self.target); if (Date.now() - self.target.mulai > 3000) K.toast('Versi ' + self.target.v + ' sudah tayang di situs'); } return; }
+        self.jam = setTimeout(function () { self.putar(); }, self.info().keadaan === 'macet' ? 30000 : 5000);
+      });
+    },
+    mulai: function () {
+      var s = K.S.status || {}, self = this;
+      if (s.versiPublik && (!this.target || s.versiPublik > this.target.v)) this.target = { v: s.versiPublik, waktu: '', mulai: new Date(s.terakhirDipublikasikan).getTime() || Date.now() };
+      this.putar();
+      clearInterval(this.berkala); this.berkala = setInterval(function () { if (K.S && document.visibilityState === 'visible') self.ambil().catch(function () { }).then(function () { self.gambar(); }); }, 120000);
     }
   };
   function tutupSisi() { document.body.classList.remove('sisi-buka'); }
@@ -70,11 +132,13 @@
     if (e.target.closest('[data-keluar]')) K.konfirmasi('Keluar?', 'Anda akan keluar dari dashboard admin.', { teksOk: 'Keluar' }).then(function (ok) { if (ok) K.Sesi.keluar(); });
     if (e.target.closest('[data-pratinjau]')) bukaPratinjau();
     if (e.target.closest('[data-publikasi]')) alurPublikasi();
+    if (e.target.closest('[data-muat-admin]')) location.reload();
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') tutupSisi(); });
 
+  K.siapkanPratinjau = function () { K.simpan.set('kraam_pratinjau', { token: K.API.token, exp: Date.now() + 3600e3 }, true); };
   function bukaPratinjau(jalur) {
-    K.simpan.set('kraam_pratinjau', { token: K.API.token, exp: Date.now() + 3600e3 }, true);
+    K.siapkanPratinjau();
     window.open(K.BASE + (jalur || '') + (jalur && jalur.indexOf('?') > -1 ? '&' : '?') + 'pratinjau=1', '_blank', 'noopener');
   }
   K.bukaPratinjau = bukaPratinjau;
@@ -102,7 +166,19 @@
       return '<li><a href="#/produk/' + esc(w.id) + '" data-tutup>' + esc(w.nama) + '</a> — ' + esc(w.alasan) + '</li>';
     }).join('') + '</ul></div>';
   }
-  function alurPublikasi() {
+  /* Koneksi putus saat menunggu tidak berarti publikasi gagal: tanyakan status terakhir ke server. */
+  function publikasikan() {
+    var sebelum = (K.S.status || {}).versiPublik || 0;
+    return K.T('publikasikan', {}, { batasMs: 330000 }).catch(function (er) {
+      if (er.code !== 'JARINGAN') throw er;
+      return K.API.panggil('auth.boot', { _fresh: true }, { diam: true }).then(function (b) {
+        if (!(b.status.versiPublik > sebelum)) throw er;
+        return { v: b.status.versiPublik, jumlah: K.analisisTerbit().terbit, peringatan: [], status: b.status };
+      }, function () { throw er; });
+    });
+  }
+  function alurPublikasi(o) {
+    o = o || {};
     if (!K.S.status.githubSiap) {
       K.konfirmasi('Integrasi GitHub belum diatur', 'Atur repo dan token GitHub dulu di menu <b>SEO &amp; Sistem › Integrasi GitHub</b>.', { teksOk: 'Buka pengaturan' }).then(function (ok) { if (ok) location.hash = '#/seo'; });
       return;
@@ -110,19 +186,22 @@
     var an = K.analisisTerbit();
     K.modal({
       judul: 'Publikasikan perubahan?', teksOk: 'Publikasikan Sekarang', aksen: true,
-      html: '<p class="teks-modal">Semua isi draf akan tampil di situs publik dalam ±1–2 menit.</p><div class="ringkas-terbit"><div><b>' + an.terbit + '</b><span>produk akan terbit</span></div><div><b>' + K.S.banner.filter(function (b) { return b.aktif; }).length + '</b><span>banner aktif</span></div><div><b>' + an.lewat.length + '</b><span>produk dilewati</span></div></div>' + daftarPeringatan(an.lewat),
+      html: '<p class="teks-modal">Semua isi draf akan tampil di situs publik dalam ±1–2 menit, termasuk perubahan produk dan banner yang masih draf.</p><div class="ringkas-terbit"><div><b>' + an.terbit + '</b><span>produk akan terbit</span></div><div><b>' + K.S.banner.filter(function (b) { return b.aktif; }).length + '</b><span>banner aktif</span></div><div><b>' + an.lewat.length + '</b><span>produk dilewati</span></div></div>' + daftarPeringatan(an.lewat),
       saatOk: function (form) {
         var badan = form.querySelector('.modal-badan');
-        badan.innerHTML = '<ol class="langkah-terbit"><li class="jalan">Memvalidasi data</li><li>Membuat berkas katalog</li><li>Mengirim ke GitHub (1 commit)</li></ol>';
+        badan.innerHTML = '<ol class="langkah-terbit"><li class="jalan">Memvalidasi data</li><li>Membuat berkas katalog</li><li>Mengirim ke GitHub</li></ol>';
         var langkah = $$('li', badan), i = 0;
         var t = setInterval(function () { if (i < langkah.length - 1) { langkah[i].className = 'selesai'; langkah[++i].className = 'jalan'; } }, 1200);
-        return K.T('publikasikan', {}, { batasMs: 330000 }).then(function (h) {
+        return publikasikan().then(function (h) {
           clearInterval(t); langkah.forEach(function (l) { l.className = 'selesai'; });
-          K.S.status = h.status; K.simpan.set('kraam_boot', K.S); app.gambarStatus();
+          K.S.status = h.status;
           K.S.produk.forEach(function (p) { if (p.status === 'aktif') p.pernah_terbit = true; });
-          badan.innerHTML = '<div class="hasil-terbit">' + ikon('check') + '<h3>Dipublikasikan (versi ' + esc(h.v) + ')</h3><p>' + h.jumlah + ' produk terbit. Situs diperbarui dalam ±1–2 menit setelah GitHub Actions selesai.</p></div>' + daftarPeringatan(h.peringatan || []);
+          K.simpan.set('kraam_boot', K.S);
+          Tayang.pantau(h.v, h.waktu);
+          form.querySelector('h2').textContent = 'Publikasi';
+          badan.innerHTML = '<div class="hasil-terbit">' + ikon('check') + '<h3>Versi ' + esc(h.v) + ' terkirim</h3><p>' + h.jumlah + ' produk terbit. Jendela ini boleh ditutup, statusnya tetap terlihat di kanan atas.</p></div><div data-tayang>' + Tayang.html() + '</div>' + daftarPeringatan(h.peringatan || []);
           var kaki = form.querySelector('.modal-kaki'); kaki.innerHTML = '<a class="btn btn-garis" href="' + esc(K.BASE) + '" target="_blank" rel="noopener">' + ikon('external') + ' Buka situs</a><button type="button" class="btn btn-primer" data-tutup>Selesai</button>';
-          K.toast('Publikasi berhasil');
+          K.toast('Terkirim ke GitHub');
           if (K.Router.saatIni && (K.Router.saatIni.id === 'publikasi' || K.Router.saatIni.id === 'dashboard')) K.Router.segarkanDiam();
           return false;   // biarkan modal terbuka menampilkan hasil
         }, function (er) {
@@ -130,7 +209,8 @@
           badan.innerHTML = '<div class="hasil-terbit gagal">' + ikon('alert') + '<h3>Publikasi gagal</h3><p>' + esc(er.message) + '</p></div>';
           throw er;
         });
-      }
+      },
+      saatBuka: function (form) { if (o.langsung) form.requestSubmit(); }
     });
   }
   K.alurPublikasi = alurPublikasi;
@@ -274,7 +354,7 @@
       if (!location.hash) location.hash = '#/dashboard';
       app.tampilShell();   // 0 menunggu (F5)
       K.API.panggil('auth.boot', { _fresh: true }, { diam: true, sudahUlang: true }).then(function (b) {
-        if (K.hashData(b) !== K.hashData(K.S)) { K.Sesi.terapkanBoot(b); app.gambarStatus(); K.Router.segarkanDiam(); }
+        if (K.hashData(b) !== K.hashData(K.S)) { K.Sesi.terapkanBoot(b); app.gambarStatus(); K.Router.segarkanDiam(); Tayang.mulai(); }
       }).catch(function (er) { if (er.code === 'AUTH_REQUIRED') { K.Sesi.hapus(); app.tampilLogin('Sesi berakhir. Silakan masuk lagi.'); } });
     } else app.tampilLogin();
   }

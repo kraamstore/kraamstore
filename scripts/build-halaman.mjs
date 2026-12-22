@@ -1,13 +1,14 @@
-// KRAAM STORE — dijalankan GitHub Actions setiap ada commit.
+// KRAAM STORE — dijalankan Vercel (vercel.json) atau GitHub Actions setiap ada commit.
 // Menyalin situs ke _site, membuat halaman statis per produk (/p/{slug}/) lengkap dengan
 // meta SEO & Open Graph (agar pratinjau link WhatsApp/Facebook tampil), halaman alihan
 // untuk slug lama, sitemap.xml, dan mengisi BASE pada 404.html. Tanpa dependensi.
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 const AKAR = process.cwd();
 const KELUAR = path.join(AKAR, '_site');
-const LEWATI = new Set(['.git', '.github', '.vercel', 'scripts', 'node_modules', '_site', 'README.md', 'vercel.json']);
+const LEWATI = new Set(['.git', '.github', 'scripts', 'node_modules', '_site', 'README.md', 'vercel.json', '.gitignore', '.vercel']);
 
 function salinFolder(dari, ke) {
   fs.mkdirSync(ke, { recursive: true });
@@ -30,11 +31,11 @@ const katalog = bacaJSON('data/katalog.json', { produk: [] });
 const detail = bacaJSON('data/detail.json', {});
 const st = situs.pengaturan || {};
 
-// URL situs: pengaturan situs_url > CNAME > username.github.io/repo
+// URL situs: pengaturan situs_url > CNAME > domain produksi Vercel > username.github.io/repo
 let situsUrl = st.situs_url || '';
 if (!situsUrl && fs.existsSync(path.join(AKAR, 'CNAME'))) situsUrl = 'https://' + fs.readFileSync(path.join(AKAR, 'CNAME'), 'utf8').trim() + '/';
-// Vercel menyediakan domain produksi lewat variabel sistem
-if (!situsUrl && (process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL)) situsUrl = 'https://' + (process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL) + '/';
+const domVercel = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+if (!situsUrl && process.env.VERCEL && domVercel) situsUrl = 'https://' + domVercel + '/';
 if (!situsUrl && process.env.GITHUB_REPOSITORY) {
   const [pemilik, repo] = process.env.GITHUB_REPOSITORY.split('/');
   situsUrl = repo.toLowerCase() === (pemilik + '.github.io').toLowerCase() ? `https://${pemilik}.github.io/` : `https://${pemilik}.github.io/${repo}/`;
@@ -107,4 +108,42 @@ fs.writeFileSync(fIdx, fs.readFileSync(fIdx, 'utf8')
   .replace('<!--SEO-->', [`<link rel="canonical" href="${esc(situsUrl)}">`, `<meta property="og:type" content="website">`, `<meta property="og:title" content="${esc(st.seo_judul || nama)}">`,
     `<meta property="og:description" content="${esc(st.seo_deskripsi || '')}">`, `<meta property="og:url" content="${esc(situsUrl)}">`, st.og_image_url ? `<meta property="og:image" content="${esc(abs(st.og_image_url))}">` : ''].filter(Boolean).join('\n')));
 
-console.log(`✅ Build selesai: ${jumlah} halaman produk, base ${basePath}, situs ${situsUrl}`);
+/* ---------- tanam gaya + cap versi ke setiap HTML ----------
+ * - data-cap: versi data yang ikut build ini. Browser yang menyimpan data lama langsung tahu cache-nya basi.
+ * - gaya & warna sudah benar sejak piksel pertama (tidak berkedip dari tema lama ke tema baru).
+ * - ?v= pada CSS/JS diganti sidik jari isi berkas, jadi browser selalu mengambil berkas yang baru diunggah. */
+const versi = bacaJSON('data/versi.json', { v: 0, waktu: '' });
+const cap = versi.v + '-' + String(versi.waktu || '').replace(/[^0-9]/g, '');
+const hex = (v, d) => /^#[0-9a-f]{6}$/i.test(v || '') ? v : d;
+const neon = st.gaya === 'neon', sd = st.studio || {};
+const latar = neon ? '#0A0A12' : hex(sd.latar, '#F9F5F1');
+const sudut = Number(sd.sudut) >= 0 && Number(sd.sudut) <= 32 && sd.sudut !== undefined ? Number(sd.sudut) : 20;
+const gaya = neon ? `--primer:${hex(st.warna_primer, '#8B5CF6')};--aksen:${hex(st.warna_aksen, '#A3E635')}`
+  : `--primer:${hex(sd.primer, '#243B5A')};--aksen:${hex(sd.aksen, '#F9CDA9')};--latar:${latar};--sudut:${sudut}px`;
+const atrHtml = `<html lang="id" data-gaya="${neon ? 'neon' : 'studio'}" data-hero="${sd.hero === 'kartu' ? 'kartu' : 'penuh'}" data-latar="${neon || st.latar !== 'gambar' ? esc(st.latar || 'gradasi') : 'polos'}" data-cap="${esc(cap)}" style="${gaya}">`;
+const sidik = {};
+function sidikBerkas(rel) {
+  if (!(rel in sidik)) { try { sidik[rel] = crypto.createHash('sha1').update(fs.readFileSync(path.join(KELUAR, rel))).digest('hex').slice(0, 10); } catch { sidik[rel] = ''; } }
+  return sidik[rel];
+}
+const JS_ADMIN = ['config', 'ikon', 'admin-inti', 'admin-app', 'admin-produk', 'admin-lain'].map(n => `assets/js/${n}.js`).concat('assets/css/admin.css', 'admin/index.html');
+const capAdmin = crypto.createHash('sha1').update(JS_ADMIN.map(sidikBerkas).join()).digest('hex').slice(0, 10);
+(function telusuri(dir) {
+  for (const n of fs.readdirSync(dir)) {
+    const f = path.join(dir, n);
+    if (fs.statSync(f).isDirectory()) { if (!/^(media|data|assets)$/.test(n) || dir !== KELUAR) telusuri(f); continue; }
+    if (!n.endsWith('.html')) continue;
+    let h = fs.readFileSync(f, 'utf8');
+    h = h.replace(/(assets\/(?:css|js)\/[\w-]+\.(?:css|js))\?v=[^"]*/g, (m, rel) => sidikBerkas(rel) ? `${rel}?v=${sidikBerkas(rel)}` : m);
+    if (path.relative(KELUAR, f).startsWith('admin')) h = h.replace('<html lang="id">', `<html lang="id" data-cap-admin="${capAdmin}">`);
+    else {
+      h = h.replace(/<html lang="id" data-gaya="studio">/, atrHtml).replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${latar}">`)
+        .replace(/<meta name="color-scheme" content="[^"]*">/, `<meta name="color-scheme" content="${neon ? 'dark' : 'light'}">`);
+      if (neon) h = h.replace('family=Plus+Jakarta+Sans', 'family=Sora');
+    }
+    fs.writeFileSync(f, h);
+  }
+})(KELUAR);
+fs.writeFileSync(path.join(KELUAR, 'data/tayang.json'), JSON.stringify({ v: versi.v, waktu: versi.waktu, admin: capAdmin }));
+
+console.log(`✅ Build selesai: ${jumlah} halaman produk, data v${versi.v}, base ${basePath}, situs ${situsUrl}`);

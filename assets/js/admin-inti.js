@@ -7,7 +7,7 @@
   var ikon = window.KraamIkon.ikon;
   var SKRIP = document.currentScript || document.querySelector('script[src*="admin-inti.js"]');
   var BASE = new URL('../../', SKRIP.src).href;
-  var K = window.KA = { BASE: BASE, CFG: CFG, ikon: ikon };
+  var K = window.KA = { BASE: BASE, CFG: CFG, ikon: ikon, BUTUH: '2.0.0' };   // BUTUH = versi backend minimal
 
   /* ---------------- utilitas ---------------- */
   K.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
@@ -123,6 +123,7 @@
       return this._kirim(req, o, 0).then(function (res) {
         if (!o.diam) Muat.selesai();
         if (res.tokenBaru) Sesi.simpanToken(res.tokenBaru);
+        if (K.cekBackend) K.cekBackend(res.v);
         if (!res.ok) {
           var er = res.error || {};
           if (er.code === 'AUTH_REQUIRED' && action !== 'auth.login' && !o.sudahUlang) {
@@ -261,7 +262,7 @@
     muatUlang: function () { this.tampilkan(); },
     segarkanDiam: K.debounce(function () {
       var y = window.scrollY; Router._diam = true;
-      if (Router.penjaga) { Router._diam = false; return; }   // jangan menimpa form yang sedang diisi
+      if (Router.penjaga && !(Router.penjaga.bolehSegar && Router.penjaga(true))) { Router._diam = false; return; }   // jangan menimpa form yang sedang diisi
       Router.tampilkan(); setTimeout(function () { window.scrollTo(0, y); Router._diam = false; }, 30);
     }, 120)
   };
@@ -281,7 +282,7 @@
   });
 
   /* ---------------- status publikasi (dipakai banyak halaman) ---------------- */
-  K.tandaiBerubah = function () { if (K.S) { K.S.status.adaPerubahan = true; K.S.status.terakhirDiubah = new Date().toISOString(); K.simpan.set('kraam_boot', K.S); } K.app.gambarStatus(); };
+  K.tandaiBerubah = function () { if (K.S) { K.S.status.adaPerubahan = true; K.S.status.terakhirDiubah = new Date().toISOString(); K.simpan.set('kraam_boot', K.S); K.app.gambarStatus(); } };
   K.ganti = function (arr, item) { var i = arr.findIndex(function (x) { return x.id === item.id; }); if (i > -1) arr[i] = item; else arr.push(item); K.simpan.set('kraam_boot', K.S); };
   K.buang = function (arr, id) { var i = arr.findIndex(function (x) { return x.id === id; }); if (i > -1) arr.splice(i, 1); K.simpan.set('kraam_boot', K.S); };
 })();

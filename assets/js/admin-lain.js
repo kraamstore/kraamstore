@@ -105,7 +105,7 @@
             '<div class="urut-isi"><b>' + esc(b.judul) + (b.judul_sorot ? ' <span class="teks-aksen">' + esc(b.judul_sorot) + '</span>' : '') + '</b><small><span class="pil-jenis">' + (b.jenis === 'promo' ? 'Promo' : 'Hero') + '</span> ' + (b.mulai || b.selesai ? K.tgl(b.mulai) + ' – ' + K.tgl(b.selesai) : 'Tanpa jadwal') + '</small></div>' +
             '<span class="badge badge-' + s[1] + '">' + s[0] + '</span>' + K.sakelar('aktif', b.aktif, '<span class="sr">Aktif</span>', 'data-aktif="' + b.id + '"') +
             '<button class="ikon-btn kecil" data-edit="' + b.id + '" aria-label="Edit banner">' + ikon('edit') + '</button><button class="ikon-btn kecil teks-merah" data-hapus="' + b.id + '" aria-label="Hapus banner">' + ikon('trash') + '</button></li>';
-        }).join('') + '</ul>' : K.kosong('Belum ada banner', 'Tanpa banner hero, bagian atas beranda disembunyikan otomatis.', '', 'image')) + '</section>';
+        }).join('') + '</ul>' : K.kosong('Belum ada banner', 'Tanpa banner, hero diisi otomatis dari produk unggulan (gaya Studio, bisa dimatikan di menu Tampilan) atau disembunyikan (gaya Neon).', '', 'image')) + '</section>';
       var daftar = $('.daftar-urut', ctx.el);
       if (daftar) K.bisaUrut(daftar, K.debounce(function (ids) { K.T('banner.urutkan', { ids: ids }).then(function (r) { r.data.forEach(function (x) { K.ganti(arr, x); }); arr.sort(function (a, b) { return ids.indexOf(a.id) - ids.indexOf(b.id); }); K.tandaiBerubah(); K.toast('Urutan disimpan'); }, galat); }, 500));
       ctx.el.addEventListener('change', function (e) {
@@ -128,11 +128,11 @@
       judul: (b.id ? 'Edit' : 'Tambah') + ' Banner', lebar: true,
       html: '<div class="segmen" role="radiogroup" aria-label="Jenis"><label><input type="radio" name="jenis" value="hero"' + (b.jenis !== 'promo' ? ' checked' : '') + '><span>Hero (karusel atas)</span></label><label><input type="radio" name="jenis" value="promo"' + (b.jenis === 'promo' ? ' checked' : '') + '><span>Promo (tengah)</span></label></div>' +
         '<div class="grid-field"><div class="field"><label for="b-lk">Label kecil</label><input id="b-lk" name="label_kecil" maxlength="40" value="' + esc(b.label_kecil || '') + '" placeholder="LEVEL UP"></div><div class="field"><label for="b-tt">Teks tombol</label><input id="b-tt" name="teks_tombol" maxlength="30" value="' + esc(b.teks_tombol || '') + '" placeholder="Lihat Produk"></div></div>' +
-        '<div class="grid-field"><div class="field"><label for="b-jd">Judul <i>*</i></label><input id="b-jd" name="judul" maxlength="60" value="' + esc(b.judul || '') + '" placeholder="GEAR UP."></div><div class="field"><label for="b-js">Judul sorot (hijau)</label><input id="b-js" name="judul_sorot" maxlength="60" value="' + esc(b.judul_sorot || '') + '" placeholder="MAIN LEBIH JAGO."></div></div>' +
+        '<div class="grid-field"><div class="field"><label for="b-jd">Judul <i>*</i></label><input id="b-jd" name="judul" maxlength="60" value="' + esc(b.judul || '') + '" placeholder="GEAR UP."></div><div class="field"><label for="b-js">Judul sorot (baris kedua)</label><input id="b-js" name="judul_sorot" maxlength="60" value="' + esc(b.judul_sorot || '') + '" placeholder="MAIN LEBIH JAGO."></div></div>' +
         '<div class="field"><label for="b-sj">Subjudul</label><input id="b-sj" name="subjudul" maxlength="160" value="' + esc(b.subjudul || '') + '"></div>' +
         '<div class="field"><label for="b-url">Link tujuan</label><input id="b-url" name="link_tujuan" value="' + esc(b.link_tujuan || '') + '" placeholder="katalog/?kategori=keyboard atau link affiliate"><p class="bantuan">Halaman internal: <code>katalog/</code>, <code>promo/</code>, <code>katalog/?kategori=slug</code>, <code>p/slug-produk/</code>.</p></div>' +
         '<div class="grid-field">' + gambarField('gambar_url', 'Gambar desktop (opsional)', b.gambar_url) + gambarField('gambar_mobile_url', 'Gambar HP (opsional)', b.gambar_mobile_url) + '</div>' +
-        '<p class="bantuan">Tanpa gambar, banner hero menampilkan kolase produk berlatar transparan secara otomatis.</p>' +
+        '<p class="bantuan">Tanpa gambar, banner hero menampilkan foto produk Anda secara otomatis.</p>' +
         '<div class="grid-field"><div class="field"><label for="b-m">Mulai tayang</label><input id="b-m" type="datetime-local" name="mulai" value="' + keLokal(b.mulai) + '"></div><div class="field"><label for="b-s">Selesai tayang</label><input id="b-s" type="datetime-local" name="selesai" value="' + keLokal(b.selesai) + '"></div></div>' +
         K.sakelar('aktif', b.aktif, 'Aktif'),
       saatBuka: function (f) {
@@ -154,83 +154,170 @@
 
   /* =========================== TAMPILAN =========================== */
   var PRESET = { 'purple-lime': ['Purple Lime', '#8B5CF6', '#A3E635'], 'neon-cyan': ['Neon Cyan', '#06B6D4', '#22D3EE'], crimson: ['Crimson', '#E11D48', '#FB923C'], stealth: ['Stealth', '#71717A', '#4ADE80'] };
-  var SEKSI = { hero: 'Hero / Banner atas', kategori: 'Kategori', unggulan: 'Pilihan Teratas', promo_banner: 'Banner Promo', terbaru: 'Terbaru', terpopuler: 'Terpopuler', promo: 'Promo Spesial', merek: 'Merek' };
+  var PALET = { navy: ['Navy Krem', '#243B5A', '#F9CDA9', '#F9F5F1'], laut: ['Laut', '#0F4C5C', '#F7D08A', '#F3F7F7'], zaitun: ['Zaitun', '#3F5138', '#F2D6A2', '#F7F6EF'], terakota: ['Terakota', '#8A3B24', '#F6D5B8', '#FBF5F0'], plum: ['Plum', '#4B2E55', '#F5C9CF', '#FAF5F7'], arang: ['Arang', '#26282C', '#E9E2D6', '#F6F5F3'] };
+  var STUDIO_BAWAAN = { palet: 'navy', primer: '#243B5A', aksen: '#F9CDA9', latar: '#F9F5F1', font_judul: 'Plus Jakarta Sans', font_isi: 'Inter', sudut: 20, hero: 'penuh', hero_otomatis: true, kategori: 'kotak', cincin: true, nav: 'melayang' };
+  var UNGGUL_BAWAAN = [{ ikon: 'medal', teks: 'Gear Pilihan' }, { ikon: 'tag', teks: 'Harga Dicek Berkala' }, { ikon: 'bag', teks: 'Beli Langsung di Shopee' }];
+  var IKON_UNGGUL = ['medal', 'leaf', 'truck', 'shield', 'gift', 'tag', 'bag', 'heart', 'star', 'zap', 'clock', 'check', 'layers', 'sparkle', 'headset', 'controller'];
+  var NAMA_IKON = { medal: 'Medali', leaf: 'Daun', truck: 'Truk', shield: 'Perisai', gift: 'Kado', tag: 'Label harga', bag: 'Tas belanja', heart: 'Hati', star: 'Bintang', zap: 'Petir', clock: 'Jam', check: 'Centang', layers: 'Lapisan', sparkle: 'Kilau', headset: 'Headset', controller: 'Controller' };
+  var JUDUL_BAWAAN = { unggulan: 'Pilihan Teratas', terbaru: 'Terbaru', terpopuler: 'Terpopuler', promo: 'Promo Spesial', merek: 'Merek', serupa: 'Produk Serupa' };
+  var SEKSI = { hero: 'Hero / Banner atas', keunggulan: 'Kartu Keunggulan', kategori: 'Kategori', unggulan: 'Pilihan Teratas', promo_banner: 'Banner Promo', terbaru: 'Terbaru', terpopuler: 'Terpopuler', promo: 'Promo Spesial', merek: 'Merek' };
+  var KUNCI_TAMPILAN = ['gaya', 'studio', 'keunggulan', 'judul_seksi', 'teks_cari', 'teks_tombol_beli', 'tema_preset', 'warna_primer', 'warna_aksen', 'font_judul', 'font_isi', 'latar', 'latar_url', 'nama_situs', 'slogan', 'logo_url', 'favicon_url', 'teks_tombol_hero', 'teks_tombol_promo', 'susunan_beranda', 'gaya_kartu'];
   function lumi(h) { return [1, 3, 5].map(function (i) { var x = parseInt(h.substr(i, 2), 16) / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }).reduce(function (a, c, i) { return a + c * [0.2126, 0.7152, 0.0722][i]; }, 0); }
   function kontras(a, b) { var l1 = lumi(a), l2 = lumi(b); return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); }
+  /** Melengkapi pengaturan lama (sebelum v2) dengan nilai bawaan. */
+  function lengkapi(p) {
+    var st = JSON.parse(JSON.stringify(p));
+    st.gaya = st.gaya || 'studio';
+    st.studio = Object.assign({}, STUDIO_BAWAAN, st.studio || {});
+    st.keunggulan = (st.keunggulan || UNGGUL_BAWAAN).slice(0, 3);
+    st.judul_seksi = Object.assign({}, JUDUL_BAWAAN, st.judul_seksi || {});
+    st.teks_cari = st.teks_cari || 'Cari keyboard, mouse, headset…';
+    st.teks_tombol_beli = st.teks_tombol_beli || 'Beli di Shopee';
+    var ada = {}; st.susunan_beranda.forEach(function (s) { ada[s.id] = 1; });
+    if (!ada.keunggulan) st.susunan_beranda.splice(st.susunan_beranda.findIndex(function (s) { return s.id === 'hero'; }) + 1, 0, { id: 'keunggulan', tampil: true });
+    if (st.gaya_kartu.tampilMerek === undefined) st.gaya_kartu.tampilMerek = false;
+    if (st.gaya_kartu.tampilTombolBeli === undefined) st.gaya_kartu.tampilTombolBeli = true;
+    return st;
+  }
   K.Router.daftar('tampilan', {
     judul: 'Tampilan',
     render: function (ctx) {
-      var st = JSON.parse(JSON.stringify(K.S.pengaturan));
-      var awal = JSON.stringify(st);
+      var st = lengkapi(K.S.pengaturan), sd = st.studio, awal = '', unggah = 0, menyimpan = false;
+      var pilihan = function (nama, label, nilai, opsi, bantuan) { return '<div class="field"><span class="label-field">' + label + '</span><div class="segmen" role="radiogroup" aria-label="' + label + '">' + opsi.map(function (o) { return '<label><input type="radio" name="' + nama + '" value="' + o[0] + '"' + (nilai === o[0] ? ' checked' : '') + '><span>' + o[1] + '</span></label>'; }).join('') + '</div>' + (bantuan ? '<p class="bantuan">' + bantuan + '</p>' : '') + '</div>'; };
+      var fontPilih = function (id, nama, label, nilai) { return '<div class="field"><label for="' + id + '">' + label + '</label><select id="' + id + '" name="' + nama + '" class="pilih">' + K.S.konstanta.fonts.map(function (f) { return '<option' + (nilai === f ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select></div>'; };
+      var warna = function (id, nama, label, nilai) { return '<div class="field" data-field="' + nama + '"><label for="' + id + '">' + label + '</label><div class="input-warna"><input type="color" id="' + id + '" name="' + nama + '" value="' + esc(nilai) + '"><input aria-label="Kode ' + label + '" data-hex="' + nama + '" value="' + esc(nilai) + '" maxlength="7"></div><p class="bantuan" data-kontras="' + nama + '"></p></div>'; };
+      var teks = function (id, nama, label, nilai, maks, bantuan) { return '<div class="field"><label for="' + id + '">' + label + '</label><input id="' + id + '" name="' + nama + '" maxlength="' + maks + '" value="' + esc(nilai) + '">' + (bantuan ? '<p class="bantuan">' + bantuan + '</p>' : '') + '</div>'; };
+      var ikonU = K.S.konstanta.ikonKeunggulan || IKON_UNGGUL;
+      var barisU = [0, 1, 2].map(function (i) {
+        var x = st.keunggulan[i] || { ikon: 'check', teks: '' };
+        return '<div class="baris-unggul"><span class="ikon-kelompok" data-ikon-u="' + i + '">' + ikon(x.ikon) + '</span><select class="pilih" name="ku_ikon' + i + '" aria-label="Ikon kartu ' + (i + 1) + '">' + ikonU.map(function (n) { return '<option value="' + n + '"' + (x.ikon === n ? ' selected' : '') + '>' + esc(NAMA_IKON[n] || n) + '</option>'; }).join('') + '</select><input name="ku_teks' + i + '" maxlength="32" value="' + esc(x.teks) + '" placeholder="Kosong = kartu disembunyikan" aria-label="Teks kartu ' + (i + 1) + '"></div>';
+      }).join('');
       ctx.el.innerHTML = '<form class="grid-tampilan" novalidate><div class="form-kiri">' +
-        '<section class="kartu-panel"><h2>Preset Tema</h2><div class="grid-preset">' + Object.keys(PRESET).map(function (k) { var p = PRESET[k]; return '<label class="preset"><input type="radio" name="tema_preset" value="' + k + '"' + (st.tema_preset === k ? ' checked' : '') + '><span><i style="background:' + p[1] + '"></i><i style="background:' + p[2] + '"></i><b>' + p[0] + '</b></span></label>'; }).join('') + '</div>' +
-          '<div class="grid-field"><div class="field" data-field="warna_primer"><label for="t-p">Warna primer</label><div class="input-warna"><input type="color" id="t-p" name="warna_primer" value="' + esc(st.warna_primer) + '"><input aria-label="Kode warna primer" data-hex="warna_primer" value="' + esc(st.warna_primer) + '" maxlength="7"></div><p class="bantuan" data-kontras="primer"></p></div>' +
-          '<div class="field" data-field="warna_aksen"><label for="t-a">Warna aksen (tombol beli)</label><div class="input-warna"><input type="color" id="t-a" name="warna_aksen" value="' + esc(st.warna_aksen) + '"><input aria-label="Kode warna aksen" data-hex="warna_aksen" value="' + esc(st.warna_aksen) + '" maxlength="7"></div><p class="bantuan" data-kontras="aksen"></p></div></div></section>' +
-        '<section class="kartu-panel"><h2>Tipografi & Latar</h2><div class="grid-field"><div class="field"><label for="t-fj">Font judul</label><select id="t-fj" name="font_judul" class="pilih">' + K.S.konstanta.fonts.map(function (f) { return '<option' + (st.font_judul === f ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select></div>' +
-          '<div class="field"><label for="t-fi">Font isi</label><select id="t-fi" name="font_isi" class="pilih">' + K.S.konstanta.fonts.map(function (f) { return '<option' + (st.font_isi === f ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select></div></div>' +
-          '<div class="segmen" role="radiogroup" aria-label="Latar">' + [['gradasi', 'Gradasi gelap'], ['polos', 'Warna polos'], ['gambar', 'Gambar']].map(function (l) { return '<label><input type="radio" name="latar" value="' + l[0] + '"' + (st.latar === l[0] ? ' checked' : '') + '><span>' + l[1] + '</span></label>'; }).join('') + '</div>' +
-          '<div class="field" data-latar-gambar' + (st.latar === 'gambar' ? '' : ' hidden') + '><label>Gambar latar</label><div class="unggah-logo"><span class="logo-pratinjau lebar">' + (st.latar_url ? K.img(st.latar_url, '') : ikon('image')) + '</span><label class="btn btn-garis kecil"><input type="file" accept="image/png,image/jpeg,image/webp" hidden data-up="latar_url">' + ikon('upload') + ' Pilih</label></div></div></section>' +
-        '<section class="kartu-panel"><h2>Identitas</h2><div class="grid-field"><div class="field"><label for="t-n">Nama situs</label><input id="t-n" name="nama_situs" maxlength="40" value="' + esc(st.nama_situs) + '"></div><div class="field"><label for="t-s">Slogan</label><input id="t-s" name="slogan" maxlength="60" value="' + esc(st.slogan) + '"></div></div>' +
+        '<section class="kartu-panel"><h2>Gaya Tampilan</h2><p class="catatan">Kedua gaya menyimpan warna dan font masing-masing, jadi aman berpindah kapan saja.</p><div class="grid-gaya">' +
+          [['studio', 'Studio', 'Terang, bersih, kartu membulat'], ['neon', 'Neon', 'Gelap, menyala (tampilan lama)']].map(function (g) { return '<label class="gaya-pilih gaya-' + g[0] + '"><input type="radio" name="gaya" value="' + g[0] + '"' + (st.gaya === g[0] ? ' checked' : '') + '><span><i aria-hidden="true"><u></u><u></u><u></u></i><b>' + g[1] + '</b><small>' + g[2] + '</small></span></label>'; }).join('') + '</div></section>' +
+        '<section class="kartu-panel" data-hanya="studio" data-field="studio"><h2>Warna & Font Studio</h2><div class="grid-preset">' + Object.keys(PALET).map(function (k) { var p = PALET[k]; return '<label class="preset"><input type="radio" name="s_palet" value="' + k + '"' + (sd.palet === k ? ' checked' : '') + '><span><i style="background:' + p[1] + '"></i><i style="background:' + p[2] + '"></i><i style="background:' + p[3] + '"></i><b>' + p[0] + '</b></span></label>'; }).join('') + '</div>' +
+          '<div class="grid-field tiga">' + warna('s-p', 's_primer', 'Warna utama', sd.primer) + warna('s-a', 's_aksen', 'Warna aksen', sd.aksen) + warna('s-l', 's_latar', 'Warna latar', sd.latar) + '</div>' +
+          '<div class="grid-field">' + fontPilih('s-fj', 's_font_judul', 'Font judul', sd.font_judul) + fontPilih('s-fi', 's_font_isi', 'Font isi', sd.font_isi) + '</div></section>' +
+        '<section class="kartu-panel" data-hanya="studio"><h2>Bentuk & Tata Letak Studio</h2>' +
+          '<div class="field"><label for="s-r">Lengkung sudut kartu: <output data-sudut>' + sd.sudut + '</output> px</label><input id="s-r" type="range" name="s_sudut" min="0" max="32" step="2" value="' + sd.sudut + '"></div>' +
+          '<div class="grid-field">' + pilihan('s_hero', 'Bentuk hero', sd.hero, [['penuh', 'Penuh'], ['kartu', 'Kartu berjajar']]) + pilihan('s_kategori', 'Ikon kategori', sd.kategori, [['kotak', 'Kotak'], ['bulat', 'Bulat']]) + '</div>' +
+          pilihan('s_nav', 'Menu bawah (HP)', sd.nav, [['melayang', 'Melayang'], ['menempel', 'Menempel']]) +
+          '<div class="tumpuk-sakelar">' + K.sakelar('s_hero_otomatis', sd.hero_otomatis, 'Isi hero dari produk unggulan bila tidak ada banner aktif') + K.sakelar('s_cincin', sd.cincin, 'Hiasan cincin di bawah foto produk (halaman detail)') + '</div></section>' +
+        '<section class="kartu-panel" data-hanya="neon"><h2>Warna & Font Neon</h2><div class="grid-preset">' + Object.keys(PRESET).map(function (k) { var p = PRESET[k]; return '<label class="preset"><input type="radio" name="tema_preset" value="' + k + '"' + (st.tema_preset === k ? ' checked' : '') + '><span><i style="background:' + p[1] + '"></i><i style="background:' + p[2] + '"></i><b>' + p[0] + '</b></span></label>'; }).join('') + '</div>' +
+          '<div class="grid-field">' + warna('t-p', 'warna_primer', 'Warna primer', st.warna_primer) + warna('t-a', 'warna_aksen', 'Warna aksen (tombol beli)', st.warna_aksen) + '</div>' +
+          '<div class="grid-field">' + fontPilih('t-fj', 'font_judul', 'Font judul', st.font_judul) + fontPilih('t-fi', 'font_isi', 'Font isi', st.font_isi) + '</div></section>' +
+        '<section class="kartu-panel"><h2>Latar Halaman</h2><div class="segmen" role="radiogroup" aria-label="Latar">' + [['gradasi', 'Gradasi halus'], ['polos', 'Warna polos'], ['gambar', 'Gambar']].map(function (l) { return '<label><input type="radio" name="latar" value="' + l[0] + '"' + (st.latar === l[0] ? ' checked' : '') + '><span>' + l[1] + '</span></label>'; }).join('') + '</div>' +
+          '<div class="field" data-latar-gambar><label>Gambar latar</label><div class="unggah-logo"><span class="logo-pratinjau lebar">' + (st.latar_url ? K.img(st.latar_url, '') : ikon('image')) + '</span><label class="btn btn-garis kecil"><input type="file" accept="image/png,image/jpeg,image/webp" hidden data-up="latar_url">' + ikon('upload') + ' Pilih</label></div></div></section>' +
+        '<section class="kartu-panel"><h2>Identitas & Teks</h2><div class="grid-field">' + teks('t-n', 'nama_situs', 'Nama situs', st.nama_situs, 40) + teks('t-s', 'slogan', 'Slogan', st.slogan, 60) + '</div>' +
           '<div class="grid-field"><div class="field"><label>Logo</label><div class="unggah-logo"><span class="logo-pratinjau">' + (st.logo_url ? K.img(st.logo_url, '') : ikon('controller')) + '</span><label class="btn btn-garis kecil"><input type="file" accept="image/png,image/svg+xml,image/webp" hidden data-up="logo_url">' + ikon('upload') + ' Pilih</label><button type="button" class="btn btn-hantu kecil" data-hapus-up="logo_url">Hapus</button></div></div>' +
           '<div class="field"><label>Favicon</label><div class="unggah-logo"><span class="logo-pratinjau kecil">' + (st.favicon_url ? K.img(st.favicon_url, '') : ikon('image')) + '</span><label class="btn btn-garis kecil"><input type="file" accept="image/png,image/svg+xml" hidden data-up="favicon_url">' + ikon('upload') + ' Pilih</label><button type="button" class="btn btn-hantu kecil" data-hapus-up="favicon_url">Hapus</button></div></div></div>' +
-          '<div class="grid-field"><div class="field"><label for="t-th">Teks tombol hero default</label><input id="t-th" name="teks_tombol_hero" maxlength="30" value="' + esc(st.teks_tombol_hero) + '"></div><div class="field"><label for="t-tp">Teks tombol promo default</label><input id="t-tp" name="teks_tombol_promo" maxlength="30" value="' + esc(st.teks_tombol_promo) + '"></div></div>' +
-          '<div class="field"><label for="t-tb">Teks tombol beli (halaman detail produk)</label><input id="t-tb" name="teks_tombol_beli" maxlength="24" value="' + esc(st.teks_tombol_beli || 'Beli di Shopee') + '" placeholder="Beli di Shopee"><p class="bantuan">Contoh: "Beli Sekarang", "Cek Harga di Shopee", "Lihat di Toko". Maks. 24 karakter agar muat di HP.</p></div></section>' +
+          '<div class="grid-field">' + teks('t-tb', 'teks_tombol_beli', 'Teks tombol beli', st.teks_tombol_beli, 24, 'Tampil di halaman produk. Paling rapi maks. 14 huruf.') + teks('t-tc', 'teks_cari', 'Teks kolom pencarian', st.teks_cari, 40) + '</div>' +
+          '<div class="grid-field">' + teks('t-th', 'teks_tombol_hero', 'Teks tombol hero', st.teks_tombol_hero, 30) + teks('t-tp', 'teks_tombol_promo', 'Teks tombol promo', st.teks_tombol_promo, 30) + '</div></section>' +
+        '<section class="kartu-panel" data-hanya="studio"><h2>Kartu Keunggulan</h2><p class="catatan">Tiga kartu kecil di bawah hero. Tulis hanya hal yang benar tentang toko Anda. Ongkir dan garansi ditentukan penjual di Shopee.</p>' + barisU + '</section>' +
+        '<section class="kartu-panel"><h2>Judul Bagian</h2><div class="grid-field tiga">' + Object.keys(JUDUL_BAWAAN).map(function (id) { return teks('j-' + id, 'j_' + id, JUDUL_BAWAAN[id], st.judul_seksi[id], 30); }).join('') + '</div></section>' +
         '<section class="kartu-panel"><h2>Susunan Beranda</h2><p class="catatan">Seret untuk mengubah urutan, sakelar untuk menampilkan/menyembunyikan. Bagian tanpa isi otomatis tersembunyi.</p><ul class="daftar-urut" data-susunan>' + st.susunan_beranda.map(function (s) { return '<li data-urut-id="' + s.id + '">' + K.tombolUrut() + '<div class="urut-isi"><b>' + esc(SEKSI[s.id] || s.id) + '</b></div>' + K.sakelar('seksi_' + s.id, s.tampil, '<span class="sr">Tampilkan ' + esc(SEKSI[s.id]) + '</span>', 'data-seksi="' + s.id + '"') + '</li>'; }).join('') + '</ul></section>' +
-        '<section class="kartu-panel"><h2>Gaya Kartu Produk</h2><div class="segmen" role="radiogroup" aria-label="Rasio foto"><label><input type="radio" name="rasio" value="1:1"' + (st.gaya_kartu.rasio !== '4:5' ? ' checked' : '') + '><span>Foto 1:1</span></label><label><input type="radio" name="rasio" value="4:5"' + (st.gaya_kartu.rasio === '4:5' ? ' checked' : '') + '><span>Foto 4:5</span></label></div>' +
-          '<div class="tumpuk-sakelar">' + K.sakelar('tampilRating', st.gaya_kartu.tampilRating, 'Tampilkan rating Shopee') + K.sakelar('tampilRingkasan', st.gaya_kartu.tampilRingkasan, 'Tampilkan ringkasan') + K.sakelar('efekTilt', st.gaya_kartu.efekTilt, 'Efek tilt 2.5D (desktop)') + '</div></section>' +
-        '</div><aside class="form-kanan"><div class="lengket"><section class="kartu-panel"><h2>Pratinjau langsung</h2><div class="hp-bingkai" data-pratinjau-tema></div><button type="button" class="btn btn-garis lebar" data-pratinjau-situs>' + ikon('eye') + ' Pratinjau situs (setelah simpan)</button></section></div></aside>' +
-        '<div class="kaki-form"><span class="catatan" data-info>Belum ada perubahan</span><button type="button" class="btn btn-garis" data-reset>Batalkan</button><button type="submit" class="btn btn-primer">' + ikon('check') + ' Simpan Tampilan</button></div></form>';
-      var f = $('form', ctx.el);
+        '<section class="kartu-panel"><h2>Kartu Produk</h2><div class="segmen" role="radiogroup" aria-label="Rasio foto"><label><input type="radio" name="rasio" value="1:1"' + (st.gaya_kartu.rasio !== '4:5' ? ' checked' : '') + '><span>Foto 1:1</span></label><label><input type="radio" name="rasio" value="4:5"' + (st.gaya_kartu.rasio === '4:5' ? ' checked' : '') + '><span>Foto 4:5</span></label></div>' +
+          '<div class="tumpuk-sakelar">' + K.sakelar('tampilRating', st.gaya_kartu.tampilRating, 'Tampilkan rating Shopee') + K.sakelar('tampilRingkasan', st.gaya_kartu.tampilRingkasan, 'Tampilkan ringkasan') + K.sakelar('tampilMerek', st.gaya_kartu.tampilMerek, 'Tampilkan merek') + K.sakelar('tampilTombolBeli', st.gaya_kartu.tampilTombolBeli, 'Tampilkan tombol keranjang di kartu') + K.sakelar('efekTilt', st.gaya_kartu.efekTilt, 'Efek tilt 2.5D (desktop)') + '</div></section>' +
+        '</div><aside class="form-kanan"><div class="lengket"><section class="kartu-panel panel-pratinjau"><h2>Pratinjau langsung</h2><div class="segmen" role="radiogroup" aria-label="Halaman pratinjau"><label><input type="radio" name="_hal" value="beranda" checked><span>Beranda</span></label><label><input type="radio" name="_hal" value="katalog"><span>Katalog</span></label><label><input type="radio" name="_hal" value="detail"><span>Produk</span></label></div>' +
+          '<div class="hp-asli"><iframe title="Pratinjau situs" data-bingkai></iframe><p class="hp-muat">' + '<span class="pemutar"></span> Memuat pratinjau…</p></div><p class="bantuan">Berubah saat Anda mengedit, sebelum disimpan.</p></section></div></aside>' +
+        '<div class="kaki-form"><span class="catatan" data-info></span><button type="button" class="btn btn-garis" data-reset>Batalkan</button><button type="submit" class="btn btn-primer" value="draf">' + ikon('check') + ' Simpan draf</button><button type="submit" class="btn btn-aksen" value="tayang">' + ikon('send') + ' Simpan & tayangkan</button></div></form>';
+      var f = $('form', ctx.el), bingkai = $('[data-bingkai]', f);
+      var cek = function (n) { return f.querySelector('[name=' + n + ']:checked').value; };
       var baca = function () {
+        st.gaya = cek('gaya');
+        st.studio = { palet: (f.querySelector('[name=s_palet]:checked') || {}).value || 'kustom', primer: f.s_primer.value.toUpperCase(), aksen: f.s_aksen.value.toUpperCase(), latar: f.s_latar.value.toUpperCase(), font_judul: f.s_font_judul.value, font_isi: f.s_font_isi.value,
+          sudut: Number(f.s_sudut.value), hero: cek('s_hero'), hero_otomatis: f.s_hero_otomatis.checked, kategori: cek('s_kategori'), cincin: f.s_cincin.checked, nav: cek('s_nav') };
+        st.keunggulan = [0, 1, 2].map(function (i) { return { ikon: f['ku_ikon' + i].value, teks: f['ku_teks' + i].value.trim() }; }).filter(function (x) { return x.teks; });
+        Object.keys(JUDUL_BAWAAN).forEach(function (id) { st.judul_seksi[id] = f['j_' + id].value.trim() || JUDUL_BAWAAN[id]; });
+        st.teks_cari = f.teks_cari.value; st.teks_tombol_beli = f.teks_tombol_beli.value.trim();
         st.tema_preset = (f.querySelector('[name=tema_preset]:checked') || {}).value || st.tema_preset;
         st.warna_primer = f.warna_primer.value.toUpperCase(); st.warna_aksen = f.warna_aksen.value.toUpperCase();
-        st.font_judul = f.font_judul.value; st.font_isi = f.font_isi.value; st.latar = f.querySelector('[name=latar]:checked').value;
-        st.nama_situs = f.nama_situs.value; st.slogan = f.slogan.value; st.teks_tombol_hero = f.teks_tombol_hero.value; st.teks_tombol_promo = f.teks_tombol_promo.value; st.teks_tombol_beli = f.teks_tombol_beli.value.trim();
+        st.font_judul = f.font_judul.value; st.font_isi = f.font_isi.value; st.latar = cek('latar');
+        st.nama_situs = f.nama_situs.value; st.slogan = f.slogan.value; st.teks_tombol_hero = f.teks_tombol_hero.value; st.teks_tombol_promo = f.teks_tombol_promo.value;
         st.susunan_beranda = $$('[data-susunan] [data-urut-id]', f).map(function (li) { var id = li.getAttribute('data-urut-id'); return { id: id, tampil: f.querySelector('[data-seksi="' + id + '"]').checked }; });
-        st.gaya_kartu = { rasio: f.querySelector('[name=rasio]:checked').value, tampilRating: f.tampilRating.checked, tampilRingkasan: f.tampilRingkasan.checked, efekTilt: f.efekTilt.checked };
+        st.gaya_kartu = { rasio: cek('rasio'), tampilRating: f.tampilRating.checked, tampilRingkasan: f.tampilRingkasan.checked, efekTilt: f.efekTilt.checked, tampilMerek: f.tampilMerek.checked, tampilTombolBeli: f.tampilTombolBeli.checked };
       };
+      var ambil = function () { var o = {}; KUNCI_TAMPILAN.forEach(function (k) { o[k] = st[k]; }); return o; };
+      var kirim = K.debounce(function () { if (bingkai.contentWindow) bingkai.contentWindow.postMessage({ jenis: 'kraam-pratinjau', pengaturan: JSON.parse(JSON.stringify(ambil())), rawBase: K.S.rawBase }, location.origin); }, 140);
+      var nilaiKontras = function (nama, k, min, salah) { var ok = k >= min; $('[data-kontras=' + nama + ']', f).innerHTML = '<span class="' + (ok ? 'teks-hijau' : 'teks-merah') + '">' + (ok ? 'Kontras ' + k.toFixed(1).replace('.', ',') + ':1 ✓' : salah) + '</span>'; return ok; };
       var gambar = function () {
-        var kp = kontras(st.warna_primer, '#0A0A12'), ka = kontras(st.warna_aksen, '#0A0A12');
-        $('[data-kontras=primer]', f).innerHTML = '<span class="' + (kp >= 3 ? 'teks-hijau' : 'teks-merah') + '">Kontras ' + kp.toFixed(1).replace('.', ',') + ':1 ' + (kp >= 3 ? '✓' : '— terlalu rendah (min. 3:1)') + '</span>';
-        $('[data-kontras=aksen]', f).innerHTML = '<span class="' + (ka >= 4.5 ? 'teks-hijau' : 'teks-merah') + '">Kontras ' + ka.toFixed(1).replace('.', ',') + ':1 ' + (ka >= 4.5 ? '✓' : '— terlalu rendah (min. 4,5:1)') + '</span>';
-        f.querySelector('[type=submit]').disabled = kp < 3 || ka < 4.5;
+        var s = st.studio, sah;
+        if (st.gaya === 'studio') {
+          var a = nilaiKontras('s_primer', Math.min(kontras(s.primer, '#FFFFFF'), kontras(s.primer, s.latar)), 4.5, 'Terlalu terang. Pilih warna lebih gelap.');
+          var terang = lumi(s.latar) >= 0.6; $('[data-kontras=s_latar]', f).innerHTML = terang ? '' : '<span class="teks-merah">Latar Studio harus terang.</span>';
+          sah = a && terang;
+        } else {
+          var kp = nilaiKontras('warna_primer', kontras(st.warna_primer, '#0A0A12'), 3, 'Terlalu gelap (min. 3:1).'), ka = nilaiKontras('warna_aksen', kontras(st.warna_aksen, '#0A0A12'), 4.5, 'Terlalu gelap (min. 4,5:1).');
+          sah = kp && ka;
+        }
+        $$('[data-hanya]', f).forEach(function (el) { el.hidden = el.getAttribute('data-hanya') !== st.gaya; });
         $('[data-latar-gambar]', f).hidden = st.latar !== 'gambar';
-        var urut = st.susunan_beranda.filter(function (s) { return s.tampil; }).map(function (s) { return SEKSI[s.id]; });
-        $('[data-pratinjau-tema]', f).innerHTML = '<div class="hp-layar" style="--p:' + st.warna_primer + ';--a:' + st.warna_aksen + ';--fj:\'' + st.font_judul + '\';--fi:\'' + st.font_isi + '\'"><div class="hp-kepala"><span class="hp-logo">' + (st.logo_url ? K.img(st.logo_url, '') : ikon('controller')) + '</span><b>' + esc(st.nama_situs) + '</b></div>' +
-          '<div class="hp-hero"><small>LEVEL UP</small><b>GEAR UP.</b><b class="sorot">MAIN LEBIH JAGO.</b><span class="hp-btn">' + esc(st.teks_tombol_hero || 'Lihat Produk') + '</span></div>' +
-          '<div class="hp-kartu-baris"><div class="hp-kartu' + (st.gaya_kartu.rasio === '4:5' ? ' r45' : '') + '"><i></i><span class="hp-badge">BESTSELLER</span><b>Headset Wireless</b>' + (st.gaya_kartu.tampilRingkasan ? '<small>Wireless Gaming</small>' : '') + (st.gaya_kartu.tampilRating ? '<small>★ 4,9 di Shopee</small>' : '') + '<div><b>Rp1.299.000</b><span class="hp-beli">' + ikon('cart') + '</span></div></div>' +
-          '<div class="hp-kartu' + (st.gaya_kartu.rasio === '4:5' ? ' r45' : '') + '"><i></i><b>Keyboard 75%</b>' + (st.gaya_kartu.tampilRingkasan ? '<small>Hot-swap RGB</small>' : '') + '<div><b>Rp1.450.000</b><span class="hp-beli">' + ikon('cart') + '</span></div></div></div>' +
-          '<p class="hp-urut">Urutan: ' + esc(urut.join(' › ')) + '</p></div>';
+        $('[data-sudut]', f).textContent = s.sudut;
+        [0, 1, 2].forEach(function (i) { $('[data-ikon-u="' + i + '"]', f).innerHTML = ikon(f['ku_ikon' + i].value); });
         var ubah = JSON.stringify(st) !== awal;
-        $('[data-info]', f).textContent = ubah ? 'Ada perubahan belum disimpan' : 'Belum ada perubahan';
+        $$('[type=submit]', f).forEach(function (b) { b.disabled = !sah || unggah > 0 || menyimpan; });
+        $('[data-info]', f).textContent = unggah ? 'Mengunggah gambar… tunggu sebelum menyimpan' : ubah ? 'Ada perubahan belum disimpan' : K.S.status.adaPerubahan ? 'Tersimpan sebagai draf, belum tayang' : 'Belum ada perubahan';
+        kirim();
       };
-      K.Router.penjaga = function (cek) { baca(); if (JSON.stringify(st) === awal) return true; if (cek) return false; return confirm('Perubahan tampilan belum disimpan. Tinggalkan halaman ini?'); };
+      baca(); awal = JSON.stringify(st);
+      K.Router.penjaga = function (diam) { baca(); if (JSON.stringify(st) === awal && !unggah) return true; if (diam) return false; return confirm('Perubahan tampilan belum disimpan. Tinggalkan halaman ini?'); };
+      K.Router.penjaga.bolehSegar = true;
       f.addEventListener('input', function (e) {
-        var hx = e.target.getAttribute('data-hex');
+        var n = e.target.name, hx = e.target.getAttribute('data-hex');
+        if (n === '_hal') return;
         if (hx) { var v = e.target.value.trim(); if (/^#[0-9a-f]{6}$/i.test(v)) f[hx].value = v; else return; }
-        if (e.target.name === 'warna_primer' || e.target.name === 'warna_aksen') { var t = f.querySelector('[data-hex="' + e.target.name + '"]'); if (t) t.value = e.target.value.toUpperCase(); }
-        if (e.target.name === 'tema_preset') { var p = PRESET[e.target.value]; f.warna_primer.value = p[1]; f.warna_aksen.value = p[2]; $$('[data-hex]', f).forEach(function (x) { x.value = f[x.getAttribute('data-hex')].value.toUpperCase(); }); }
+        var w = hx || n;
+        if (/^(warna_primer|warna_aksen|s_primer|s_aksen|s_latar)$/.test(w)) {
+          if (!hx) f.querySelector('[data-hex="' + n + '"]').value = e.target.value.toUpperCase();
+          if (w.indexOf('s_') === 0) $$('[name=s_palet]', f).forEach(function (x) { x.checked = false; });
+        }
+        if (n === 'tema_preset') { f.warna_primer.value = PRESET[e.target.value][1]; f.warna_aksen.value = PRESET[e.target.value][2]; }
+        if (n === 's_palet') { var p = PALET[e.target.value]; f.s_primer.value = p[1]; f.s_aksen.value = p[2]; f.s_latar.value = p[3]; }
+        if (n === 'tema_preset' || n === 's_palet') $$('[data-hex]', f).forEach(function (x) { x.value = f[x.getAttribute('data-hex')].value.toUpperCase(); });
         baca(); gambar();
       });
       f.addEventListener('change', function (e) {
-        var k = e.target.getAttribute('data-up'); if (!k || !e.target.files[0]) { baca(); gambar(); return; }
-        var w = e.target.closest('.unggah-logo').querySelector('.logo-pratinjau'); w.innerHTML = '<span class="pemutar"></span>';
-        var pr = k === 'latar_url' ? K.unggahGambar(e.target.files[0], { jenis: 'brand', nama: 'latar', maks: 1920, kecil: false }).then(function (r) { return r.u; }) : K.unggahLogo(e.target.files[0], 'brand', k === 'favicon_url' ? 180 : 256);
-        pr.then(function (path) { st[k] = path; w.innerHTML = K.img(path, ''); gambar(); }, function (er) { w.innerHTML = ikon('image'); galat(er); });
+        if (e.target.name === '_hal') return bukaBingkai();
+        var k = e.target.getAttribute('data-up'), file = e.target.files && e.target.files[0]; if (!k || !file) { baca(); gambar(); return; }
+        var w = e.target.closest('.unggah-logo').querySelector('.logo-pratinjau'), lama = w.innerHTML; w.innerHTML = '<span class="pemutar"></span>';
+        unggah++; gambar();
+        var pr = k === 'latar_url' ? K.unggahGambar(file, { jenis: 'brand', nama: 'latar', maks: 1920, kecil: false }).then(function (r) { return r.u; }) : K.unggahLogo(file, 'brand', k === 'favicon_url' ? 180 : 256);
+        pr.then(function (path) { st[k] = path; w.innerHTML = K.img(path, ''); }, function (er) { w.innerHTML = lama; galat(er); }).then(function () { unggah--; e.target.value = ''; gambar(); });
       });
       f.addEventListener('click', function (e) {
         var h = e.target.getAttribute('data-hapus-up'); if (h) { st[h] = ''; e.target.closest('.unggah-logo').querySelector('.logo-pratinjau').innerHTML = ikon('image'); gambar(); }
         if (e.target.closest('[data-reset]')) { K.Router.penjaga = null; K.Router.muatUlang(); }
-        if (e.target.closest('[data-pratinjau-situs]')) K.bukaPratinjau('');
       });
       K.bisaUrut($('[data-susunan]', f), function () { baca(); gambar(); });
       f.addEventListener('submit', function (e) {
         e.preventDefault(); baca();
-        var b = f.querySelector('[type=submit]'); b.disabled = true; b.classList.add('memuat');
-        var kunci = ['tema_preset', 'warna_primer', 'warna_aksen', 'font_judul', 'font_isi', 'latar', 'latar_url', 'nama_situs', 'slogan', 'logo_url', 'favicon_url', 'teks_tombol_hero', 'teks_tombol_promo', 'teks_tombol_beli', 'susunan_beranda', 'gaya_kartu'];
-        var nilai = {}; kunci.forEach(function (k) { nilai[k] = st[k]; });
-        K.T('pengaturan.simpan', { nilai: nilai }).then(function (r) { K.S.pengaturan = r; K.tandaiBerubah(); awal = JSON.stringify(st); K.Router.penjaga = null; K.toast('Tampilan disimpan. Publikasikan agar tampil di situs.'); K.Router.muatUlang(); }, function (er) { b.disabled = false; b.classList.remove('memuat'); K.tampilGalatForm(f, er); });
+        if (unggah || menyimpan) return;
+        var tayang = e.submitter && e.submitter.value === 'tayang', b = e.submitter || f.querySelector('[type=submit]');
+        menyimpan = true; gambar(); b.classList.add('memuat');
+        var nilai = ambil(), usai = function () { menyimpan = false; b.classList.remove('memuat'); gambar(); };
+        K.T('pengaturan.simpan', { nilai: nilai }).then(function (r) {
+          // Backend lama membuang kunci yang tidak dikenalnya tanpa pesan. Jangan sampai terlihat "tersimpan" padahal hilang.
+          var hilang = KUNCI_TAMPILAN.filter(function (k) { return !(k in r); });
+          if (hilang.length) { K.cekBackend('lama'); usai(); throw new K.ApiError('BACKEND_LAMA', 'Belum tersimpan semua: Apps Script masih versi lama. Lihat petunjuk di bagian atas halaman.'); }
+          K.S.pengaturan = r; K.tandaiBerubah(); awal = JSON.stringify(st); usai();
+          if (tayang) { K.alurPublikasi({ langsung: true }); return; }
+          K.toast('Tersimpan sebagai draf. Belum tayang di situs.');
+          K.Router.penjaga = null; K.Router.segarkanDiam();
+        }).catch(function (er) { usai(); K.tampilGalatForm(f, er); });
       });
+      /* ---- bingkai pratinjau: situs asli dengan data draf + pengaturan yang sedang diedit ---- */
+      var bukaBingkai = function () {
+        K.siapkanPratinjau();
+        var p = K.S.produk.find(function (x) { return x.status === 'aktif' && x.foto && x.foto.length; }) || K.S.produk[0], h = cek('_hal');
+        if (h === 'detail' && !p) { K.toast('Belum ada produk untuk ditampilkan.', 'info'); f.querySelector('[name=_hal][value=beranda]').checked = true; return; }
+        bingkai.parentNode.classList.remove('siap');
+        bingkai.src = K.BASE + (h === 'detail' ? 'p/?s=' + encodeURIComponent(p.slug) + '&pratinjau=1' : (h === 'katalog' ? 'katalog/' : '') + '?pratinjau=1');
+      };
+      var terima = function (e) {
+        if (!bingkai.isConnected) return window.removeEventListener('message', terima);
+        if (e.source === bingkai.contentWindow && e.origin === location.origin && e.data && e.data.jenis === 'kraam-siap') { bingkai.parentNode.classList.add('siap'); kirim(); }
+      };
+      K.setelahRender(ctx, function () { window.addEventListener('message', terima); bukaBingkai(); });
       gambar();
     }
   });
@@ -248,7 +335,7 @@
           '<form class="kartu-panel" data-form="seo" novalidate><h2>SEO Situs</h2><div class="grid-2"><div>' +
             '<div class="field"><label for="s-j">Judul situs <small class="hitung" data-hitung="seo_judul"></small></label><input id="s-j" name="seo_judul" maxlength="70" value="' + esc(st.seo_judul) + '"></div>' +
             '<div class="field"><label for="s-d">Deskripsi meta <small class="hitung" data-hitung="seo_deskripsi"></small></label><textarea id="s-d" name="seo_deskripsi" rows="3" maxlength="170">' + esc(st.seo_deskripsi) + '</textarea></div>' +
-            '<div class="field"><label for="s-u">URL situs</label><input id="s-u" name="situs_url" value="' + esc(st.situs_url) + '" placeholder="' + esc(K.BASE) + '"><p class="bantuan">Kosongkan bila memakai alamat GitHub Pages bawaan. Isi bila memakai domain sendiri.</p></div>' +
+            '<div class="field"><label for="s-u">URL situs</label><input id="s-u" name="situs_url" value="' + esc(st.situs_url) + '" placeholder="' + esc(K.BASE) + '"><p class="bantuan">Alamat situs yang dibuka pengunjung, misalnya https://kraamstore.vercel.app/. Dipakai untuk link bagikan dan Google.</p></div>' +
             '<div class="field"><label for="s-g">ID Google Analytics 4</label><input id="s-g" name="ga4_id" value="' + esc(st.ga4_id) + '" placeholder="G-XXXXXXX"><p class="bantuan">Opsional, untuk data pengunjung lengkap.</p></div>' +
             '<div class="field"><label>Gambar OG default (1200×630)</label><div class="unggah-logo"><span class="logo-pratinjau lebar">' + (st.og_image_url ? K.img(st.og_image_url, '') : ikon('image')) + '</span><label class="btn btn-garis kecil"><input type="file" accept="image/png,image/jpeg,image/webp" hidden data-og>' + ikon('upload') + ' Pilih</label></div><input type="hidden" name="og_image_url" value="' + esc(st.og_image_url) + '"></div>' +
           '</div><div><p class="catatan">Pratinjau di Google</p><div class="pratinjau-google"><small data-pg-url>' + esc(st.situs_url || K.BASE) + '</small><b data-pg-judul></b><p data-pg-desk></p></div>' +
@@ -275,8 +362,8 @@
         };
         gSeo(); fs.addEventListener('input', gSeo);
         $('[data-og]', fs).addEventListener('change', function () {
-          var file = this.files[0]; if (!file) return; var w = fs.querySelector('.logo-pratinjau'); w.innerHTML = '<span class="pemutar"></span>';
-          K.unggahGambar(file, { jenis: 'brand', nama: 'og', maks: 1200, kecil: false }).then(function (r) { fs.og_image_url.value = r.u; w.innerHTML = '<img src="' + r.pratinjau + '" alt="">'; fs.querySelector('.wa-gambar').innerHTML = '<img src="' + r.pratinjau + '" alt="">'; }, function (er) { w.innerHTML = ikon('image'); galat(er); });
+          var file = this.files[0]; if (!file) return; var w = fs.querySelector('.logo-pratinjau'), bs = fs.querySelector('[type=submit]'); bs.disabled = true; w.innerHTML = '<span class="pemutar"></span>';
+          K.unggahGambar(file, { jenis: 'brand', nama: 'og', maks: 1200, kecil: false }).then(function (r) { fs.og_image_url.value = r.u; w.innerHTML = '<img src="' + r.pratinjau + '" alt="">'; fs.querySelector('.wa-gambar').innerHTML = '<img src="' + r.pratinjau + '" alt="">'; }, function (er) { w.innerHTML = ikon('image'); galat(er); }).then(function () { bs.disabled = false; });
         });
         var simpanSt = function (form, nilai, pesan) {
           var b = form.querySelector('[type=submit]'); b.disabled = true; b.classList.add('memuat');
@@ -298,7 +385,7 @@
         };
         fg.addEventListener('submit', function (e) { e.preventDefault(); simpanGh(fg.token.value.trim()); });
         fg.addEventListener('click', function (e) {
-          if (e.target.closest('[data-uji]')) { var b = e.target.closest('[data-uji]'); b.disabled = true; K.T('integrasi.uji', {}).then(function (r) { K.toast('Terhubung ke ' + r.repo + (r.publik ? '' : ' (repo privat — GitHub Pages gratis butuh repo publik)'), r.publik ? 'sukses' : 'peringatan'); }, galat).then(function () { b.disabled = false; }); }
+          if (e.target.closest('[data-uji]')) { var b = e.target.closest('[data-uji]'); b.disabled = true; K.T('integrasi.uji', {}).then(function (r) { K.toast('Terhubung ke ' + r.repo + (r.publik ? '' : ' (repo privat: gambar baru belum tampil di admin/pratinjau sampai dipublikasikan)'), r.publik ? 'sukses' : 'peringatan'); }, galat).then(function () { b.disabled = false; }); }
           if (e.target.closest('[data-hapus-token]')) K.konfirmasi('Hapus token GitHub?', 'Publikasi dan unggah gambar tidak akan berfungsi sampai token baru disimpan.', { bahaya: true, teksOk: 'Hapus token' }).then(function (ok) { if (ok) simpanGh('__HAPUS__'); });
         });
         var fp = $('[data-form=sandi]', ctx.el);
@@ -333,6 +420,7 @@
     return _xlsx;
   }
   K.muatXLSX = muatXLSX;
+  function angkaRp(v) { return String(v || '').trim().replace(/[.,]\d{1,2}$/, '').replace(/[^\d]/g, ''); }   // "1,299,000.00" → 1299000
   var KOLOM_IMPOR = ['id', 'nama', 'kategori', 'merek', 'harga', 'harga_coret', 'link_affiliate', 'ringkasan', 'label', 'tag', 'foto', 'video_youtube', 'spesifikasi', 'deskripsi', 'rating_shopee', 'terjual_shopee', 'status'];
   K.Router.daftar('impor', {
     judul: 'Impor Massal',
@@ -369,8 +457,9 @@
           if (b.nama.length < 3) err('nama terlalu pendek');
           if (!kat[b.kategori.toLowerCase()]) err('kategori "' + b.kategori + '" tidak ditemukan');
           if (!mer[b.merek.toLowerCase()]) err('merek "' + b.merek + '" tidak ditemukan');
-          var h = Number(b.harga.replace(/[^\d]/g, '')); if (!h || h < 1000) err('harga bukan angka valid');
-          var hc = Number(b.harga_coret.replace(/[^\d]/g, '')); if (b.harga_coret && hc <= h) warn('harga coret ≤ harga, diabaikan');
+          b.harga = angkaRp(b.harga); b.harga_coret = angkaRp(b.harga_coret);
+          var h = Number(b.harga); if (!h || h < 1000) err('harga bukan angka valid');
+          if (b.harga_coret && Number(b.harga_coret) <= h) { warn('harga coret ≤ harga, diabaikan'); b.harga_coret = ''; }
           if (!/^https:\/\//.test(b.link_affiliate)) err('link affiliate tidak valid');
           else if (dlm[b.link_affiliate]) err('link ganda dengan baris ' + dlm[b.link_affiliate]);
           else { dlm[b.link_affiliate] = b._baris; if (link[b.link_affiliate] && mode === 'tambah') err('link sudah dipakai produk ' + link[b.link_affiliate]); }
@@ -491,9 +580,9 @@
     render: function (ctx) {
       return K.Q('publikasi.riwayat', {}).then(function (riw) {
         if (ctx.basi()) return;
-        var s = K.S.status, an = K.analisisTerbit();
-        ctx.el.innerHTML = '<section class="kartu-panel status-terbit ' + (s.adaPerubahan ? 'ada' : 'beres') + '"><div><h2>' + (s.adaPerubahan ? 'Ada perubahan yang belum dipublikasikan' : 'Situs sudah sesuai draf') + '</h2><p class="catatan">Terakhir diubah: ' + K.tgl(s.terakhirDiubah, true) + ' · Terakhir terbit: ' + (s.terakhirDipublikasikan ? K.tgl(s.terakhirDipublikasikan, true) : 'belum pernah') + '</p>' +
-          '<p>' + an.terbit + ' produk siap terbit' + (an.lewat.length ? ', <b class="teks-kuning">' + an.lewat.length + ' akan dilewati</b>' : '') + '.</p></div><div class="aksi-kecil"><button class="btn btn-garis" data-pratinjau>' + ikon('eye') + ' Pratinjau</button><button class="btn btn-aksen" data-publikasi>' + ikon('send') + ' Publikasikan</button></div></section>' +
+        var s = K.S.status, an = K.analisisTerbit(), ty = K.Tayang.info();
+        ctx.el.innerHTML = '<section class="kartu-panel status-terbit ' + (s.adaPerubahan ? 'ada' : 'beres') + '"><div><h2>' + (s.adaPerubahan ? 'Ada perubahan yang belum dipublikasikan' : ty.keadaan === 'tunggu' ? 'Menunggu Vercel memasang versi baru' : ty.keadaan === 'macet' ? 'Terkirim ke GitHub, tetapi belum tayang di Vercel' : 'Situs sudah sesuai draf') + '</h2><p class="catatan">Terakhir diubah: ' + K.tgl(s.terakhirDiubah, true) + ' · Terakhir terbit: ' + (s.terakhirDipublikasikan ? K.tgl(s.terakhirDipublikasikan, true) : 'belum pernah') + '</p>' +
+          '<p>' + an.terbit + ' produk siap terbit' + (an.lewat.length ? ', <b class="teks-kuning">' + an.lewat.length + ' akan dilewati</b>' : '') + '.</p>' + K.Tayang.html() + '</div><div class="aksi-kecil"><button class="btn btn-garis" data-pratinjau>' + ikon('eye') + ' Pratinjau</button><button class="btn btn-aksen" data-publikasi>' + ikon('send') + ' Publikasikan</button></div></section>' +
           (an.lewat.length ? '<section class="kartu-panel"><h2>Akan dilewati</h2><ul class="daftar-ringkas">' + an.lewat.map(function (w) { return '<li><a class="tautan" href="#/produk/' + esc(w.id) + '">' + esc(w.nama) + '</a> — ' + esc(w.alasan) + '</li>'; }).join('') + '</ul></section>' : '') +
           '<section class="kartu-panel"><div class="panel-kepala"><h2>Riwayat Publikasi</h2><button class="btn btn-garis kecil" data-segarkan>' + ikon('refresh') + '</button></div>' + (riw.length ? '<div class="wadah-tabel"><table class="tabel tabel-padat"><thead><tr><th>Waktu</th><th>Jenis</th><th>Produk</th><th>Status</th><th>Catatan</th></tr></thead><tbody>' + riw.map(function (r) { return '<tr><td>' + K.tgl(r.waktu, true) + '</td><td>' + (r.jenis === 'manual' ? 'Manual' : 'Populer harian') + '</td><td>' + K.angka(r.jumlah_produk) + '</td><td><span class="badge badge-' + (r.status === 'berhasil' ? 'aktif' : 'arsip') + '">' + esc(r.status) + '</span></td><td class="catatan">' + esc(r.pesan || ((r.peringatan || []).length ? (r.peringatan.length + ' produk dilewati') : (r.sha ? 'commit ' + String(r.sha).slice(0, 7) : ''))) + '</td></tr>'; }).join('') + '</tbody></table></div>' : K.kosong('Belum ada publikasi', 'Riwayat publikasi akan muncul di sini.', '', 'send')) + '</section>';
         ctx.el.addEventListener('click', function (e) { if (e.target.closest('[data-segarkan]')) K.Data.ambil('publikasi.riwayat', {}, { paksa: true }).then(function () { K.Router.segarkanDiam(); }); });
