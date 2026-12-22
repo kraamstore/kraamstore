@@ -71,6 +71,13 @@
     if (img.tagName !== 'IMG') return;
     var p = img.getAttribute('data-path'), w = img.closest('.media-gambar');
     if (!img.dataset.cadangan && p && D && D.rawBase && !/^https?:/.test(p)) { img.dataset.cadangan = '1'; img.src = D.rawBase + p; return; }
+    // Browser bisa menyimpan "404" dari saat foto belum terpasang. Coba sekali lagi lewat alamat yang belum pernah tersimpan.
+    if (!img.dataset.ulang && p && !/^https?:/.test(p)) {
+      img.dataset.ulang = '1';
+      var segar = '?v=' + encodeURIComponent((D && (D.cap || D.v)) || Date.now()), sumber = img.parentNode && img.parentNode.tagName === 'PICTURE' ? $('source', img.parentNode) : null;
+      if (sumber) sumber.srcset = sumber.srcset.split('?')[0] + segar;
+      img.src = media(p) + segar; return;
+    }
     if (w) w.classList.add('gagal');
   }, true);
   function gambar(path, alt, kelas, atribut) {
@@ -754,7 +761,7 @@
     var d = document.createElement('dialog'); d.className = 'zoom';
     d.innerHTML = '<button class="ikon-btn zoom-tutup" aria-label="Tutup">' + ikon('x') + '</button>' + (foto.length > 1 ? '<button class="ikon-btn zoom-nav kiri" aria-label="Sebelumnya">' + ikon('chevL') + '</button><button class="ikon-btn zoom-nav kanan" aria-label="Berikutnya">' + ikon('chevR') + '</button>' : '') + '<img alt="">';
     document.body.appendChild(d);
-    var img = $('img', d), set = function () { img.src = media(foto[i].u); img.setAttribute('data-path', foto[i].u); img.removeAttribute('data-cadangan'); img.alt = nama + ' — foto ' + (i + 1); };
+    var img = $('img', d), set = function () { img.src = media(foto[i].u); img.setAttribute('data-path', foto[i].u); img.removeAttribute('data-cadangan'); img.removeAttribute('data-ulang'); img.alt = nama + ' — foto ' + (i + 1); };
     set();
     d.addEventListener('click', function (e) {
       if (e.target === d || e.target.closest('.zoom-tutup')) d.close();
