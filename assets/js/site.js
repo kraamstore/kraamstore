@@ -278,13 +278,13 @@
         '<nav class="laci-nav">' + MENU.map(function (m) { return '<a href="' + tautan(m.url) + '">' + ikon(m.ikon) + m.label + '</a>'; }).join('') + '</nav>' +
         (kat ? '<p class="laci-judul">Kategori</p><nav class="laci-nav laci-kat">' + kat + '</nav>' : '') +
         (sos ? '<p class="laci-judul">Ikuti kami</p><div class="sosmed">' + sos + '</div>' : '') +
-        '<p class="laci-catatan">' + esc(st.teks_pengungkapan) + '</p>' +
+        (st.teks_pengungkapan ? '<p class="laci-catatan">' + esc(st.teks_pengungkapan) + '</p>' : '') +
       '</aside></div>' +
       '<main id="isi" tabindex="-1">' + isi + '</main>' +
       '<footer class="kaki"><div class="wadah kaki-dalam">' +
         '<div class="kaki-merek">' + logo(st) + '<p>' + esc(st.seo_deskripsi || '') + '</p>' + (sos ? '<div class="sosmed">' + sos + '</div>' : '') + '</div>' +
         '<nav class="kaki-nav" aria-label="Tautan bawah"><p>Jelajahi</p>' + MENU.map(function (m) { return '<a href="' + tautan(m.url) + '">' + m.label + '</a>'; }).join('') + '</nav>' +
-        '<div class="kaki-ungkap"><p>' + ikon('info') + esc(st.teks_pengungkapan) + '</p><small>© ' + new Date().getFullYear() + ' ' + esc(st.nama_situs) + '. Harga & stok mengikuti Shopee.</small></div>' +
+        '<div class="kaki-ungkap">' + (st.teks_pengungkapan ? '<p>' + ikon('info') + esc(st.teks_pengungkapan) + '</p>' : '') + '<small>© ' + new Date().getFullYear() + ' ' + esc(st.nama_situs) + '. Harga & stok mengikuti Shopee.</small></div>' +
       '</div></footer>' +
       '<nav class="nav-bawah hanya-hp" aria-label="Navigasi bawah">' + navBawah + '</nav>';
     Fav.segarkanUI();
@@ -624,7 +624,7 @@
         (hc && p.ps ? '<p class="promo-hitung">' + ikon('clock') + ' Promo berakhir ' + sisaWaktu(p.ps) + '</p>' : '') +
         '<p class="catatan-harga">' + ikon('info') + (cek !== null ? 'Harga dicek ' + (cek === 0 ? 'hari ini' : cek + ' hari lalu') + '. ' : '') + 'Harga final mengikuti Shopee.</p>' +
         '<div class="aksi-beli"><button class="ikon-btn ikon-garis" data-bagikan aria-label="Bagikan">' + ikon('share') + '</button><button class="ikon-btn ikon-garis kartu-fav-detail" data-fav="' + p.id + '" aria-pressed="false" aria-label="Simpan ke favorit">' + ikon('heart') + '</button>' +
-        '<a class="btn btn-aksen btn-beli magnet" href="' + esc(p.u) + '" target="_blank" rel="noopener sponsored nofollow" data-beli="' + p.id + '">' + ikon('bag') + ' Beli di Shopee ' + ikon('arrowR') + '</a></div>' +
+        '<a class="btn btn-aksen btn-beli magnet" href="' + esc(p.u) + '" target="_blank" rel="noopener sponsored nofollow" data-beli="' + p.id + '">' + ikon('bag') + ' ' + esc(D.situs.pengaturan.teks_tombol_beli || 'Beli di Shopee') + ' ' + ikon('arrowR') + '</a></div>' +
         '<div class="detail-tab" data-tab-wadah><div class="tab-daftar" role="tablist" aria-label="Informasi produk"></div><div class="tab-isi"></div></div>' +
       '</div></div><div class="detail-serupa"></div></div>');
     var tabWadah = $('[data-tab-wadah]');
