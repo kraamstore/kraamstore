@@ -7,7 +7,7 @@ import path from 'node:path';
 
 const AKAR = process.cwd();
 const KELUAR = path.join(AKAR, '_site');
-const LEWATI = new Set(['.git', '.github', 'scripts', 'node_modules', '_site', 'README.md']);
+const LEWATI = new Set(['.git', '.github', '.vercel', 'scripts', 'node_modules', '_site', 'README.md', 'vercel.json']);
 
 function salinFolder(dari, ke) {
   fs.mkdirSync(ke, { recursive: true });
@@ -33,6 +33,8 @@ const st = situs.pengaturan || {};
 // URL situs: pengaturan situs_url > CNAME > username.github.io/repo
 let situsUrl = st.situs_url || '';
 if (!situsUrl && fs.existsSync(path.join(AKAR, 'CNAME'))) situsUrl = 'https://' + fs.readFileSync(path.join(AKAR, 'CNAME'), 'utf8').trim() + '/';
+// Vercel menyediakan domain produksi lewat variabel sistem
+if (!situsUrl && (process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL)) situsUrl = 'https://' + (process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL) + '/';
 if (!situsUrl && process.env.GITHUB_REPOSITORY) {
   const [pemilik, repo] = process.env.GITHUB_REPOSITORY.split('/');
   situsUrl = repo.toLowerCase() === (pemilik + '.github.io').toLowerCase() ? `https://${pemilik}.github.io/` : `https://${pemilik}.github.io/${repo}/`;
