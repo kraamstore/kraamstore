@@ -759,6 +759,7 @@
     thumb.innerHTML = foto.length > 1 ? foto.map(function (f, i) { return '<button role="tab" aria-selected="' + (i === 0) + '" aria-label="Foto ' + (i + 1) + '" data-ke="' + i + '">' + gambar(f.t || f.u, '', '') + '</button>'; }).join('') : '';
     titik.innerHTML = foto.length > 1 ? foto.map(function (f, i) { return '<span' + (i ? '' : ' class="aktif"') + '></span>'; }).join('') : '';
     var tandai = function (i) { $$('button', thumb).forEach(function (b, j) { b.setAttribute('aria-selected', j === i); }); $$('span', titik).forEach(function (s, j) { s.classList.toggle('aktif', j === i); }); };
+    if (ioJalan) $$('.galeri-slide.melayang', jalur).forEach(function (el) { ioJalan.observe(el); });
     jalur.onscroll = debounce(function () { tandai(Math.round(jalur.scrollLeft / jalur.clientWidth)); }, 60);
     thumb.onclick = function (e) { var b = e.target.closest('[data-ke]'); if (!b) return; var i = +b.getAttribute('data-ke'); jalur.scrollTo({ left: i * jalur.clientWidth, behavior: REDUKSI ? 'auto' : 'smooth' }); tandai(i); };
     jalur.onclick = function (e) { var z = e.target.closest('[data-zoom]'); if (z) zoom(foto, +z.getAttribute('data-zoom'), nama); };
@@ -834,7 +835,7 @@
   // Deretan merek hanya berjalan saat terlihat; di luar layar ia tetap memaksa hitung ulang tiap bingkai
   var ioJalan = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle('diam', !e.isIntersecting); }); }) : null;
   function efek(akar) {
-    if (ioJalan) $$('.merek-wadah.berjalan', akar).forEach(function (el) { ioJalan.observe(el); });
+    if (ioJalan) $$('.merek-wadah.berjalan, .galeri-slide.melayang, .hero-produk.bening', akar).forEach(function (el) { ioJalan.observe(el); });
     $$('.reveal:not(.masuk)', akar).forEach(function (el) { if (io && !REDUKSI && !BINGKAI) io.observe(el); else el.classList.add('masuk'); });
   }
   if (HALUS && !REDUKSI) {
