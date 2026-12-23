@@ -378,3 +378,18 @@ html[data-gaya="studio"][data-latar="gambar"] body { background: linear-gradient
 [data-gaya="studio"] .galeri-slide.melayang::after { display: block; left: 24%; right: 24%; bottom: 4.5%; height: 5%; background: radial-gradient(closest-side, rgba(40, 32, 22, .42), transparent); animation: studioBayang 2.8s ease-in-out infinite; }
 [data-gaya="studio"] .hero-produk.bening img { animation: studioMelayang 2.8s ease-in-out infinite; will-change: transform; }
 .galeri-slide.diam img, .galeri-slide.diam::after, .hero-produk.diam img { animation-play-state: paused !important; }
+
+/* ---------- penanda tab aktif di menu bawah ----------
+ * z-index -1 = di atas latar menu, di bawah ikon. Geraknya diatur site.js (gerakPil). */
+.nb-pil { display: none; }
+[data-gaya="studio"] .nb-pil { display: block; position: absolute; z-index: -1; grid-row: 1 / 2; left: 4px; right: 4px; top: 6px; height: 52px; border-radius: 18px; background: var(--aksen); pointer-events: none; }
+[data-gaya="studio"] .nb-item.aktif { color: var(--teks-di-aksen); }
+[data-gaya="studio"] .nb-item.aktif .nb-ikon > .ik { fill: color-mix(in srgb, currentColor 12%, transparent); }
+[data-gaya="studio"][data-nav="menempel"] .nb-pil { top: calc((var(--tinggi-nav) - 52px) / 2); }
+@media (max-width: 767px) {
+  [data-gaya="studio"] .nb-pil { transition: translate .28s cubic-bezier(.2, .8, .2, 1), scale .28s cubic-bezier(.2, .8, .2, 1); }
+  [data-gaya="studio"][data-nav="menempel"] .nav-bawah.kecil .nb-pil { translate: 0 -6px; scale: .88; }
+}
+/* saat pindah halaman, menu lama tidak ikut memudar agar penandanya tidak terlihat ganda */
+[data-gaya="studio"]::view-transition-old(nav-bawah):not(:only-child) { display: none; }
+[data-gaya="studio"]::view-transition-new(nav-bawah):not(:only-child) { animation: none; }
