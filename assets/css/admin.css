@@ -476,3 +476,9 @@ input[type=range] { width: 100%; accent-color: var(--primer); padding: 0; border
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 body:has(.kaki-form) .toast-wadah { bottom: 96px; }
 @media (max-width: 560px) { body:has(.grid-tampilan) .toast-wadah { bottom: 132px; } }
+
+/* ---------- pasang admin sebagai aplikasi ---------- */
+.sisi-bawah .tombol-pasang { color: var(--redup); }
+.login-kartu .tombol-pasang { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 8px; color: var(--redup); font-weight: 600; }
+.tombol-pasang[hidden] { display: none !important; }
+.langkah-pasang { margin: 0; padding-left: 22px; display: grid; gap: 12px; line-height: 1.5; }

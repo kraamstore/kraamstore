@@ -393,3 +393,9 @@ html[data-gaya="studio"][data-latar="gambar"] body { background: linear-gradient
 /* saat pindah halaman, menu lama tidak ikut memudar agar penandanya tidak terlihat ganda */
 [data-gaya="studio"]::view-transition-old(nav-bawah):not(:only-child) { display: none; }
 [data-gaya="studio"]::view-transition-new(nav-bawah):not(:only-child) { animation: none; }
+
+/* ---------- tombol pasang aplikasi (di laci) ---------- */
+.laci-pasang { display: flex; align-items: center; justify-content: center; gap: 10px; width: calc(100% - 24px); min-height: 48px; margin: 20px 12px 0; border-radius: 999px; background: var(--primer); color: #fff; font-weight: 600; }
+.laci-pasang[hidden] { display: none; }
+.laci-pasang .ik { width: 20px; height: 20px; }
+.langkah-pasang { margin: 6px 0 4px; padding-left: 22px; display: grid; gap: 12px; line-height: 1.5; }
