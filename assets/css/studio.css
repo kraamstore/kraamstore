@@ -342,14 +342,30 @@ html[data-gaya="studio"][data-latar="gambar"] body { background: linear-gradient
   [data-hero="penuh"][data-gaya="studio"] .hero-produk.bening { bottom: 10px; }
   /* menu bawah mengecil/membesar mengikuti arah gulir (transform saja, tata letak tidak bergeser) */
   [data-gaya="studio"] .nav-bawah { transform-origin: 50% 100%; transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
-  [data-gaya="studio"].nav-kecil[data-nav="melayang"] .nav-bawah { transform: scale(.84); }
-  [data-gaya="studio"].nav-kecil[data-nav="menempel"] .nav-bawah { transform: translateY(12px); }
+  [data-gaya="studio"][data-nav="melayang"] .nav-bawah.kecil { transform: scale(.84); }
+  [data-gaya="studio"][data-nav="menempel"] .nav-bawah.kecil { transform: translateY(12px); }
   [data-gaya="studio"] .nb-item { transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
-  [data-gaya="studio"].nav-kecil[data-nav="menempel"] .nb-item { transform: translateY(-6px) scale(.88); }
+  [data-gaya="studio"][data-nav="menempel"] .nav-bawah.kecil .nb-item { transform: translateY(-6px) scale(.88); }
 }
 @media (max-width: 360px) { [data-gaya="studio"] .kepala-dalam:has(.tombol-cari) .logo { gap: 7px; } [data-gaya="studio"] .kepala-dalam:has(.tombol-cari) .logo-teks b { font-size: 15px; } }
 @media (max-width: 767px) {
   /* nama atau slogan panjang dipotong rapi, tidak menimpa tombol di kiri-kanannya */
   [data-gaya="studio"] .kepala-dalam:has(.tombol-cari) .logo { max-width: 100%; overflow: hidden; }
   [data-gaya="studio"] .kepala-dalam:has(.tombol-cari) .logo-teks small { overflow: hidden; text-overflow: ellipsis; }
+}
+
+.merek-wadah.diam .merek-jalur { animation-play-state: paused !important; }
+
+/* ---------- kelancaran gulir di HP ----------
+ * Efek yang dihitung ulang tiap bingkai (blur latar, campuran warna) diganti warna polos yang setara. */
+@media (max-width: 767px) {
+  [data-gaya="studio"] .kepala { background: color-mix(in srgb, var(--latar) 50%, #fff); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  [data-gaya="studio"] .aksi-beli { background: var(--latar); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  [data-gaya="studio"] .badge { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  [data-gaya="studio"] .kartu-media:not(.melayang) { background: #fff; }   /* foto berlatar putih tetap menyatu dengan kartunya */
+  [data-gaya="studio"] .kartu-media img, [data-gaya="studio"] .galeri-thumb img { mix-blend-mode: normal; }
+  [data-gaya="studio"] .galeri-thumb button { background: #fff; }
+  /* kartu muncul: pudar singkat tanpa geser dan tanpa antre */
+  [data-gaya="studio"] .reveal { transform: none; transition: opacity .3s ease-out; transition-delay: 0s; }
+  [data-gaya="studio"] .kartu.reveal.masuk { animation: none; transition: opacity .3s ease-out; }
 }
