@@ -330,6 +330,40 @@
       '</div></footer>' +
       (STUDIO && opsi.tanpaNav ? '' : '<nav class="nav-bawah hanya-hp" aria-label="Navigasi bawah">' + navBawah + '</nav>');
     Fav.segarkanUI();
+    pasangPil();
+  }
+
+  /* Penanda tab aktif di menu bawah (gaya Studio). Tiap menu adalah halaman terpisah, jadi tab sebelumnya
+   * diingat di sessionStorage dan perpindahannya diputar begitu halaman tujuan terlihat. */
+  var pilGerak = null, pilSiap = false;
+  function pasangPil() {
+    var nav = $('.nav-bawah'), ke = MENU.map(function (m) { return m.id; }).indexOf(HAL);
+    if (!STUDIO || !nav || ke < 0) return;
+    var pil = document.createElement('span');
+    pil.className = 'nb-pil'; pil.setAttribute('aria-hidden', 'true'); pil.style.gridColumn = (ke + 1) + ' / ' + (ke + 2);
+    nav.insertBefore(pil, nav.firstChild);
+    // Halaman yang masih disiapkan di latar (prerender) menunggu sampai benar-benar dibuka.
+    if (document.prerendering) { if (!pilSiap) document.addEventListener('prerenderingchange', function () { gerakPil(ke); }, { once: true }); pilSiap = true; return; }
+    gerakPil(ke);
+  }
+  function gerakPil(ke) {
+    var pil = $('.nb-pil'); if (!pil) return;
+    var lanjut = pilGerak && pilGerak.playState === 'running' ? pilGerak.currentTime : null;   // halaman digambar ulang di tengah gerakan
+    var dari = lanjut === null ? Simpan.get('kraam_tab', -1, true) : gerakPil.dari;
+    Simpan.set('kraam_tab', ke, true);
+    var item = $$('.nb-item', pil.parentNode);
+    if (REDUKSI || BINGKAI || dari === ke || !item[dari] || !pil.offsetWidth || !pil.animate) return;
+    gerakPil.dari = dari;
+    var x = item[dari].offsetLeft - item[ke].offsetLeft, t = function (geser, sx, sy) { return 'translateX(' + geser + 'px) scale(' + sx + ',' + sy + ')'; };
+    pilGerak = pil.animate([
+      { transform: t(x, 1, 1), easing: 'cubic-bezier(.5, 0, .8, .4)' },
+      { transform: t(x, .22, .22), offset: .3, easing: 'cubic-bezier(.6, 0, .8, .6)' },
+      { transform: t(x / 2, .8, .14), offset: .46, easing: 'cubic-bezier(.2, .4, .4, 1)' },
+      { transform: t(0, .22, .22), offset: .62, easing: 'cubic-bezier(.2, .6, .4, 1)' },
+      { transform: t(0, 1.07, 1.07), offset: .86, easing: 'ease-in-out' },
+      { transform: t(0, 1, 1) }
+    ], { duration: 640, delay: 80, fill: 'backwards' });
+    if (lanjut !== null) pilGerak.currentTime = lanjut;
   }
 
   /* ---------------- komponen ---------------- */
@@ -1016,7 +1050,7 @@
     pasangPrefetch();
     setTimeout(function () { if (D) pasangGA(D.situs.pengaturan.ga4_id); }, 0);
   }
-  window.addEventListener('pageshow', function (e) { if (e.persisted && D) { Fav.segarkanUI(); segarkan(); } });
+  window.addEventListener('pageshow', function (e) { if (e.persisted && D) { pilGerak = null; var ke = $$('.nb-item').findIndex(function (a) { return a.classList.contains('aktif'); }); if (ke > -1) gerakPil(ke); Fav.segarkanUI(); segarkan(); } });
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') segarkan(); });
   mulai();
 })();
