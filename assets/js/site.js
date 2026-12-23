@@ -373,7 +373,8 @@
     d.showModal();
   });
   if ('serviceWorker' in navigator && !PRATINJAU && document.querySelector('link[rel=manifest]')) window.addEventListener('load', function () {
-    navigator.serviceWorker.register(BASE + 'sw.js', { updateViaCache: 'none' }).catch(function () { });
+    if (navigator.serviceWorker.controller) return;   // sudah terpasang; pembaruannya diperiksa browser sendiri
+    setTimeout(function () { navigator.serviceWorker.register(BASE + 'sw.js', { updateViaCache: 'none' }).catch(function () { }); }, 4000);
   });
 
   /* Penanda tab aktif di menu bawah (gaya Studio). Tiap menu adalah halaman terpisah, jadi tab sebelumnya
@@ -1010,7 +1011,11 @@
     if (HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')) {
       var s = document.createElement('script'); s.type = 'speculationrules';
       var dasar = new URL(BASE).pathname;
-      s.textContent = JSON.stringify({ prerender: [{ where: { and: [{ href_matches: dasar + '*' }, { not: { href_matches: dasar + 'admin/*' } }] }, eagerness: 'moderate' }] });
+      // Di HP, Chrome memicu aturan ini setiap kali gulir berhenti. Prerender menggambar halaman utuh di latar dan
+      // bersaing dengan guliran berikutnya, jadi di layar sentuh cukup prefetch (hanya mengunduh HTML).
+      var aturan = {};
+      aturan[HALUS ? 'prerender' : 'prefetch'] = [{ where: { and: [{ href_matches: dasar + '*' }, { not: { href_matches: dasar + 'admin/*' } }] }, eagerness: 'moderate' }];
+      s.textContent = JSON.stringify(aturan);
       document.head.appendChild(s);
       return;
     }
