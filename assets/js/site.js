@@ -312,6 +312,7 @@
         logo(st) +
         '<nav class="nav-desk" aria-label="Utama">' + navDesk + '</nav>' +
         '<div class="kepala-kanan">' + '<div class="hanya-desk cari-desk">' + kotakCari(HAL === 'katalog' ? Q.get('q') : '', 'cari-desk') + '</div>' +
+          (STUDIO && opsi.cariHp && !bilah ? '<button class="ikon-btn hanya-hp tombol-cari" data-buka-cari aria-label="Cari" aria-controls="cari-hp" aria-expanded="' + document.body.classList.contains('cari-buka') + '">' + ikon('search') + ikon('x') + '</button>' : '') +
           '<a class="ikon-btn fav-btn" href="' + tautan('favorit/') + '" aria-label="Favorit">' + ikon('heart') + '<span class="jumlah-fav" hidden>0</span></a></div>' +
       '</div>' + (opsi.cariHp ? '<div class="wadah cari-hp hanya-hp">' + kotakCari(HAL === 'katalog' ? Q.get('q') : '', 'cari-hp') + (opsi.tombolFilter || STUDIO ? tombolFilter : '') + '</div>' : '') + '</header>' +
       '<div class="laci" id="laci" hidden><div class="laci-latar" data-tutup-laci></div><aside class="laci-panel" aria-label="Menu">' +
@@ -570,11 +571,16 @@
     Fav.segarkanUI();
     efek(wadah);
   }
+  // Tombol kaca pembesar (HP): buka/tutup kolom pencarian di beranda dan katalog
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-buka-cari]'); if (!b) return;
+    var on = document.body.classList.toggle('cari-buka'); b.setAttribute('aria-expanded', on);
+    if (on && $('#cari-hp')) $('#cari-hp').focus();
+  });
   document.addEventListener('click', function (e) {
     if (!KS) return;
     var ck = e.target.closest('.chip-kat [data-kat]');
     if (ck) { KS.kat = ck.getAttribute('data-kat'); KS.hal = 1; tulisState(KS, true); gambarKatalog(); }
-    if (e.target.closest('[data-buka-cari]')) { var on = document.body.classList.toggle('cari-buka'); e.target.closest('[data-buka-cari]').setAttribute('aria-expanded', on); if (on && $('#cari-hp')) $('#cari-hp').focus(); }
     var h = e.target.closest('[data-hapus]');
     if (h) {
       var k = h.getAttribute('data-hapus');
@@ -877,6 +883,18 @@
       h.addEventListener('pointerleave', function () { $$('.lapis', h).forEach(function (l) { l.style.transform = ''; }); });
     }
   }
+  // Menu bawah mengecil saat digulir ke bawah, kembali penuh saat digulir ke atas atau di puncak halaman
+  var gulirAkhir = 0, gulirAntre = false;
+  window.addEventListener('scroll', function () {
+    if (gulirAntre) return; gulirAntre = true;
+    requestAnimationFrame(function () {
+      gulirAntre = false;
+      var maks = document.documentElement.scrollHeight - window.innerHeight, y = Math.max(0, Math.min(window.scrollY, maks));   // abaikan pantulan iOS di ujung halaman
+      if (y > 40 && Math.abs(y - gulirAkhir) < 8) return;   // getaran kecil jari tidak dihitung
+      document.documentElement.classList.toggle('nav-kecil', y > 40 && y > gulirAkhir);
+      gulirAkhir = y;
+    });
+  }, { passive: true });
   // Tombol kembali: ke halaman sebelumnya bila masih di situs ini, selain itu ke beranda
   document.addEventListener('click', function (e) {
     var k = e.target.closest('[data-kembali]'); if (!k || e.ctrlKey || e.metaKey) return;
