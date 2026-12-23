@@ -831,7 +831,10 @@
   var io = ('IntersectionObserver' in window) ? new IntersectionObserver(function (es) {
     es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('masuk'); io.unobserve(e.target); } });
   }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 }) : null;
+  // Deretan merek hanya berjalan saat terlihat; di luar layar ia tetap memaksa hitung ulang tiap bingkai
+  var ioJalan = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle('diam', !e.isIntersecting); }); }) : null;
   function efek(akar) {
+    if (ioJalan) $$('.merek-wadah.berjalan', akar).forEach(function (el) { ioJalan.observe(el); });
     $$('.reveal:not(.masuk)', akar).forEach(function (el) { if (io && !REDUKSI && !BINGKAI) io.observe(el); else el.classList.add('masuk'); });
   }
   if (HALUS && !REDUKSI) {
@@ -865,7 +868,7 @@
     jalur.addEventListener('scroll', debounce(function () { i = dekat(); tandai(i); }, 80), { passive: true });
     titik.forEach(function (b) { b.addEventListener('click', function () { ke(+b.getAttribute('data-ke')); }); });
     if (!REDUKSI && !BINGKAI) {
-      var jalan = function () { heroTimer = setInterval(function () { if (!jeda && document.visibilityState === 'visible') ke(i + 1); }, 5000); };
+      var jalan = function () { heroTimer = setInterval(function () { if (!jeda && document.visibilityState === 'visible' && h.getBoundingClientRect().bottom > 0) ke(i + 1); }, 5000); };
       ['pointerenter', 'focusin', 'touchstart'].forEach(function (ev) { h.addEventListener(ev, function () { jeda = true; }, { passive: true }); });
       ['pointerleave', 'focusout'].forEach(function (ev) { h.addEventListener(ev, function () { jeda = false; }); });
       h.addEventListener('touchend', function () { setTimeout(function () { jeda = false; }, 4000); }, { passive: true });
@@ -889,9 +892,10 @@
     if (gulirAntre) return; gulirAntre = true;
     requestAnimationFrame(function () {
       gulirAntre = false;
-      var maks = document.documentElement.scrollHeight - window.innerHeight, y = Math.max(0, Math.min(window.scrollY, maks));   // abaikan pantulan iOS di ujung halaman
+      var y = Math.max(0, window.scrollY);
+      if (y < gulirAkhir) y = Math.min(y, Math.max(0, document.documentElement.scrollHeight - window.innerHeight));   // abaikan pantulan iOS di ujung halaman
       if (y > 40 && Math.abs(y - gulirAkhir) < 8) return;   // getaran kecil jari tidak dihitung
-      document.documentElement.classList.toggle('nav-kecil', y > 40 && y > gulirAkhir);
+      var nb = $('.nav-bawah'); if (nb) nb.classList.toggle('kecil', y > 40 && y > gulirAkhir);   // kelas di menu saja, bukan di <html>, agar gaya seluruh halaman tidak dihitung ulang
       gulirAkhir = y;
     });
   }, { passive: true });
