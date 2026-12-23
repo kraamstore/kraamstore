@@ -325,3 +325,31 @@ html[data-gaya="studio"][data-latar="gambar"] body { background: linear-gradient
 [data-gaya="studio"] .toast { background: #fff; border-color: transparent; box-shadow: var(--bayang-2); }
 @media (max-width: 767px) { [data-gaya="studio"] body.tanpa-nav .toast-wadah { bottom: 96px; } }
 .kartu-terjual { font-style: normal; }
+
+/* ---------- penyesuaian HP ---------- */
+@media (max-width: 767px) {
+  /* pencarian: cukup tombol di samping ikon hati; kolomnya muncul saat diketuk */
+  [data-gaya="studio"] .kepala:not(.ada-bilah) .cari-hp { display: none; }
+  [data-gaya="studio"] .cari-buka .kepala:not(.ada-bilah) .cari-hp { display: flex; }
+  [data-gaya="studio"] .kepala-dalam:has(.tombol-cari) { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px; }
+  [data-gaya="studio"] .kepala-kanan { gap: 0; }
+  .tombol-cari .ik:last-child, .cari-buka .tombol-cari .ik:first-child { display: none; }
+  .cari-buka .tombol-cari .ik:last-child { display: block; }
+  /* kartu keunggulan disembunyikan, posisi titik & foto hero ikut disesuaikan */
+  [data-gaya="studio"] .seksi-unggul { display: none; }
+  [data-hero="penuh"][data-gaya="studio"] .hero:has(+ .seksi-unggul) .hero-titik { bottom: 24px; }
+  [data-hero="penuh"][data-gaya="studio"] .hero-produk { bottom: 22px; }
+  [data-hero="penuh"][data-gaya="studio"] .hero-produk.bening { bottom: 10px; }
+  /* menu bawah mengecil/membesar mengikuti arah gulir (transform saja, tata letak tidak bergeser) */
+  [data-gaya="studio"] .nav-bawah { transform-origin: 50% 100%; transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
+  [data-gaya="studio"].nav-kecil[data-nav="melayang"] .nav-bawah { transform: scale(.84); }
+  [data-gaya="studio"].nav-kecil[data-nav="menempel"] .nav-bawah { transform: translateY(12px); }
+  [data-gaya="studio"] .nb-item { transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
+  [data-gaya="studio"].nav-kecil[data-nav="menempel"] .nb-item { transform: translateY(-6px) scale(.88); }
+}
+@media (max-width: 360px) { [data-gaya="studio"] .kepala-dalam:has(.tombol-cari) .logo { gap: 7px; } [data-gaya="studio"] .kepala-dalam:has(.tombol-cari) .logo-teks b { font-size: 15px; } }
+@media (max-width: 767px) {
+  /* nama atau slogan panjang dipotong rapi, tidak menimpa tombol di kiri-kanannya */
+  [data-gaya="studio"] .kepala-dalam:has(.tombol-cari) .logo { max-width: 100%; overflow: hidden; }
+  [data-gaya="studio"] .kepala-dalam:has(.tombol-cari) .logo-teks small { overflow: hidden; text-overflow: ellipsis; }
+}
