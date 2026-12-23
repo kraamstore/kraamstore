@@ -34,10 +34,14 @@
     var p = img.getAttribute('data-path');
     if (p && K.S && K.S.rawBase && !/^https?:/.test(p)) img.src = K.S.rawBase + p;
   }, true);
+  // Dibuka sebagai aplikasi (terpasang di HP): sesi disimpan di localStorage agar tidak login ulang tiap aplikasi ditutup.
+  // Batas 6 jam tetap ditentukan server. Di tab browser biasa tetap sessionStorage.
+  K.APP = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  var gudang = function (lokal) { return lokal || K.APP ? localStorage : sessionStorage; };
   K.simpan = {
-    get: function (k, def, lokal) { try { var v = (lokal ? localStorage : sessionStorage).getItem(k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } },
-    set: function (k, v, lokal) { try { (lokal ? localStorage : sessionStorage).setItem(k, JSON.stringify(v)); } catch (e) { } },
-    del: function (k, lokal) { try { (lokal ? localStorage : sessionStorage).removeItem(k); } catch (e) { } }
+    get: function (k, def, lokal) { try { var v = gudang(lokal).getItem(k); return v == null ? def : JSON.parse(v); } catch (e) { return def; } },
+    set: function (k, v, lokal) { try { gudang(lokal).setItem(k, JSON.stringify(v)); } catch (e) { } },
+    del: function (k, lokal) { try { gudang(lokal).removeItem(k); } catch (e) { } }
   };
   function hashData(d) { var s = JSON.stringify(d), h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h; }
   K.hashData = hashData;
@@ -189,7 +193,7 @@
 
   /* ---------------- Sesi ---------------- */
   var Sesi = K.Sesi = {
-    simpanToken: function (t) { API.token = t; K.simpan.set('kraam_token', t); K.simpan.set('kraam_admin', Date.now() + 6 * 3600e3, true); },
+    simpanToken: function (t) { API.token = t; K.simpan.set('kraam_token', t); K.simpan.set('kraam_admin', Date.now() + 6 * 3600e3, true); K.simpan.set('kraam_pemilik', 1, true); },
     terapkanBoot: function (b) { K.S = b; K.simpan.set('kraam_boot', b); },
     hapus: function () {
       API.token = ''; K.S = null; Data.hapusSemua();

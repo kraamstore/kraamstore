@@ -320,6 +320,8 @@
         '<nav class="laci-nav">' + MENU.map(function (m) { return '<a href="' + tautan(m.url) + '">' + ikon(m.ikon) + m.label + '</a>'; }).join('') + '</nav>' +
         (kat ? '<p class="laci-judul">Kategori</p><nav class="laci-nav laci-kat">' + kat + '</nav>' : '') +
         (sos ? '<p class="laci-judul">Ikuti kami</p><div class="sosmed">' + sos + '</div>' : '') +
+        (Simpan.get('kraam_pemilik', 0) ? '<nav class="laci-nav laci-admin"><a href="' + BASE + 'admin/">' + ikon('lock') + 'Menu Admin</a></nav>' : '') +   // hanya di HP yang pernah login admin
+        '<button type="button" class="laci-pasang" data-pasang hidden>' + ikon('download') + 'Pasang Aplikasi</button>' +
         '<p class="laci-catatan">' + esc(st.teks_pengungkapan) + '</p>' +
       '</aside></div>' +
       '<main id="isi" tabindex="-1">' + isi + '</main>' +
@@ -331,7 +333,48 @@
       (STUDIO && opsi.tanpaNav ? '' : '<nav class="nav-bawah hanya-hp" aria-label="Navigasi bawah">' + navBawah + '</nav>');
     Fav.segarkanUI();
     pasangPil();
+    segarkanPasang();
   }
+
+  /* Pasang ke layar utama HP. Tombol di laci hanya muncul bila perangkatnya bisa dan aplikasinya belum terpasang. */
+  var acaraPasang = null;
+  var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function sudahApp() { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; }
+  function segarkanPasang() {
+    var b = $('[data-pasang]'); if (b) b.hidden = PRATINJAU || sudahApp() || !(acaraPasang || IOS);
+    if (IOS && !PRATINJAU) ikonApple();
+  }
+  /* iPhone tidak membaca ikon dari manifest dan hanya menerima PNG: logo toko digambar ulang ke PNG di browser. */
+  function ikonApple() {
+    var l = $('link[rel=apple-touch-icon]'), url = D && D.situs.pengaturan.logo_url; if (!l || !url || l.dataset.logo === url) return;
+    l.dataset.logo = url;
+    var im = new Image();
+    im.onload = function () {
+      try {
+        var c = document.createElement('canvas'), x = c.getContext('2d'), s = 136 / Math.max(im.naturalWidth, im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s;
+        c.width = c.height = 180; x.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--latar').trim() || '#0A0A12'; x.fillRect(0, 0, 180, 180);
+        x.drawImage(im, (180 - w) / 2, (180 - h) / 2, w, h); l.href = c.toDataURL('image/png');
+      } catch (e) { }
+    };
+    im.src = media(url);
+  }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); acaraPasang = e; segarkanPasang(); });
+  window.addEventListener('appinstalled', function () { acaraPasang = null; segarkanPasang(); toast('Aplikasi terpasang'); });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-pasang]')) return;
+    tutupLaci();
+    if (acaraPasang) { var a = acaraPasang; acaraPasang = null; a.prompt(); segarkanPasang(); return; }
+    var d = document.createElement('dialog'); d.className = 'lembar lembar-kecil';
+    d.innerHTML = '<div class="lembar-isi"><div class="lembar-kepala"><h2>Pasang di iPhone</h2><button class="ikon-btn" data-tutup aria-label="Tutup">' + ikon('x') + '</button></div>' +
+      '<div class="lembar-badan"><ol class="langkah-pasang"><li>Buka web ini di <b>Safari</b>.</li><li>Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li><li>Pilih <b>Tambah ke Layar Utama</b>, lalu <b>Tambah</b>.</li></ol></div></div>';
+    document.body.appendChild(d);
+    d.addEventListener('click', function (ev) { if (ev.target === d || ev.target.closest('[data-tutup]')) d.close(); });
+    d.addEventListener('close', function () { d.remove(); });
+    d.showModal();
+  });
+  if ('serviceWorker' in navigator && !PRATINJAU && document.querySelector('link[rel=manifest]')) window.addEventListener('load', function () {
+    navigator.serviceWorker.register(BASE + 'sw.js', { updateViaCache: 'none' }).catch(function () { });
+  });
 
   /* Penanda tab aktif di menu bawah (gaya Studio). Tiap menu adalah halaman terpisah, jadi tab sebelumnya
    * diingat di sessionStorage dan perpindahannya diputar begitu halaman tujuan terlihat. */

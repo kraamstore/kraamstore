@@ -25,7 +25,7 @@
         '<h1>Masuk Admin</h1>' + (K.CFG.GAS_URL ? '' : '<p class="peringatan-kotak">' + ikon('alert') + ' GAS_URL belum diisi di <code>assets/js/config.js</code>. Lihat panduan instalasi.</p>') +
         '<form id="form-login" novalidate><div class="field"><label for="pw">Password</label><div class="input-ikon"><input id="pw" name="password" type="password" autocomplete="current-password" required autofocus><button type="button" class="ikon-btn kecil" data-lihat-pw aria-label="Tampilkan password">' + ikon('eye') + '</button></div></div>' +
         '<p class="login-galat" role="alert">' + esc(pesan || '') + '</p><button class="btn btn-primer lebar" type="submit">' + ikon('lock') + ' Masuk</button></form>' +
-        '<p class="login-catatan">Lupa password? Jalankan <code>aturUlangPasswordAdmin()</code> di editor Apps Script.</p></div></main>';
+        '<p class="login-catatan">Lupa password? Jalankan <code>aturUlangPasswordAdmin()</code> di editor Apps Script.</p><button type="button" class="tombol-pasang" data-pasang-admin' + (K.APP ? ' hidden' : '') + '>' + ikon('download') + '<span>Pasang Admin di HP</span></button></div></main>';
       K.API.hangatkan();
       var f = $('#form-login');
       $('[data-lihat-pw]').addEventListener('click', function () { var i = $('#pw'); i.type = i.type === 'password' ? 'text' : 'password'; this.innerHTML = ikon(i.type === 'password' ? 'eye' : 'eyeOff'); });
@@ -44,7 +44,7 @@
       root.innerHTML = '<a class="lompat" href="#isi">Lewati ke konten</a>' +
         '<aside class="sisi" id="sisi" aria-label="Menu admin"><div class="sisi-logo"><span class="logo-tanda">' + ikon('controller') + '</span><div><b>' + esc(K.S.pengaturan.nama_situs) + '</b><small>Admin Katalog</small></div></div>' +
         '<nav class="sisi-nav">' + MENU.map(function (m) { return '<a href="#/' + m.id + '" data-menu="' + m.id + '">' + ikon(m.ikon) + '<span>' + m.label + '</span></a>'; }).join('') + '</nav>' +
-        '<div class="sisi-bawah"><a href="' + esc(K.BASE) + '" target="_blank" rel="noopener">' + ikon('external') + '<span>Lihat situs</span></a><button type="button" data-keluar>' + ikon('logout') + '<span>Keluar</span></button></div></aside>' +
+        '<div class="sisi-bawah"><a href="' + esc(K.BASE) + '" target="_blank" rel="noopener">' + ikon('external') + '<span>Lihat situs</span></a><button type="button" class="tombol-pasang" data-pasang-admin' + (K.APP ? ' hidden' : '') + '>' + ikon('download') + '<span>Pasang Admin di HP</span></button><button type="button" data-keluar>' + ikon('logout') + '<span>Keluar</span></button></div></aside>' +
         '<div class="sisi-latar" data-tutup-sisi></div>' +
         '<div class="utama"><header class="atas"><button class="ikon-btn hanya-hp" data-buka-sisi aria-label="Buka menu">' + ikon('menu') + '</button><h1 id="judul-hal" tabindex="-1"></h1>' +
         '<div class="atas-aksi"><span class="status-pil" id="status-pil"></span><button class="btn btn-garis" data-pratinjau>' + ikon('eye') + '<span class="sembunyi-hp">Pratinjau</span></button><button class="btn btn-aksen" data-publikasi>' + ikon('send') + '<span class="sembunyi-hp">Publikasikan</span></button></div></header>' +
@@ -345,6 +345,20 @@
     }
     return K.unggahGambar(file, { jenis: jenis, nama: jenis, maks: maks || 512, kecil: false }).then(function (r) { return r.u; });
   };
+
+  /* ---------------- pasang admin sebagai aplikasi ---------------- */
+  var acaraPasang = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); acaraPasang = e; });
+  window.addEventListener('appinstalled', function () { acaraPasang = null; K.toast('Aplikasi Admin terpasang'); });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-pasang-admin]')) return;
+    tutupSisi();
+    if (acaraPasang) { var a = acaraPasang; acaraPasang = null; a.prompt(); return; }
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    K.modal({ judul: 'Pasang Admin di HP', batal: false, teksOk: 'Mengerti', html: '<ol class="langkah-pasang">' + (ios
+      ? '<li>Buka halaman admin ini di <b>Safari</b>.</li><li>Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li><li>Pilih <b>Tambah ke Layar Utama</b>, lalu <b>Tambah</b>.</li>'
+      : '<li>Buka halaman admin ini di <b>Chrome</b> pada HP.</li><li>Ketuk <b>titik tiga</b> di kanan atas.</li><li>Pilih <b>Tambahkan ke layar utama</b> atau <b>Instal aplikasi</b>.</li>') + '</ol>' });
+  });
 
   /* ---------------- boot ---------------- */
   function mulai() {
