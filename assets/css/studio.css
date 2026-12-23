@@ -369,3 +369,12 @@ html[data-gaya="studio"][data-latar="gambar"] body { background: linear-gradient
   [data-gaya="studio"] .reveal { transform: none; transition: opacity .3s ease-out; transition-delay: 0s; }
   [data-gaya="studio"] .kartu.reveal.masuk { animation: none; transition: opacity .3s ease-out; }
 }
+
+/* ---------- foto melayang ----------
+ * Jarak memakai persen agar terasa sama di HP dan laptop, dan tidak pernah terpotong tepi atas. */
+@keyframes studioMelayang { 0%, 100% { transform: translateY(1.4%); } 50% { transform: translateY(-3.2%); } }
+@keyframes studioBayang { 0%, 100% { transform: scaleX(1); opacity: .95; } 50% { transform: scaleX(.68); opacity: .4; } }
+[data-gaya="studio"] .galeri-slide.melayang img { animation: studioMelayang 2.8s ease-in-out infinite; will-change: transform; filter: drop-shadow(0 14px 14px rgba(40, 32, 22, .2)); }
+[data-gaya="studio"] .galeri-slide.melayang::after { display: block; left: 24%; right: 24%; bottom: 4.5%; height: 5%; background: radial-gradient(closest-side, rgba(40, 32, 22, .42), transparent); animation: studioBayang 2.8s ease-in-out infinite; }
+[data-gaya="studio"] .hero-produk.bening img { animation: studioMelayang 2.8s ease-in-out infinite; will-change: transform; }
+.galeri-slide.diam img, .galeri-slide.diam::after, .hero-produk.diam img { animation-play-state: paused !important; }
