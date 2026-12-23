@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="id" data-gaya="studio">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Tidak ada internet</title>
+<meta name="theme-color" content="#F9F5F1">
+<meta name="color-scheme" content="light">
+<style>
+body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px; box-sizing: border-box; text-align: center; background: var(--latar, #F9F5F1); color: #1B2536; font: 16px/1.5 Inter, system-ui, sans-serif; }
+[data-gaya="neon"] body { background: #0A0A12; color: #F4F4F8; }
+span { display: inline-grid; place-items: center; width: 84px; height: 84px; border-radius: 28px; background: var(--aksen, #F9CDA9); color: #1B2536; }
+h1 { font-size: 22px; margin: 20px 0 6px; } p { margin: 0 auto 22px; max-width: 30ch; opacity: .75; }
+button { font: inherit; font-weight: 600; border: 0; border-radius: 999px; padding: 13px 28px; background: var(--primer, #243B5A); color: #fff; }
+</style>
+</head>
+<body>
+<main>
+<span aria-hidden="true"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l20 20M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2-1.5M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8a15 15 0 0 0-11.3-3.8M12 20h.01"/></svg></span>
+<h1>Tidak ada internet</h1>
+<p>Periksa koneksi Anda. Halaman ini terbuka lagi sendiri saat internet kembali.</p>
+<button type="button" onclick="location.reload()">Coba Lagi</button>
+</main>
+<script>addEventListener('online', function () { location.reload(); });</script>
+</body>
+</html>
