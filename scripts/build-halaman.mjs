@@ -121,6 +121,39 @@ const sudut = Number(sd.sudut) >= 0 && Number(sd.sudut) <= 32 && sd.sudut !== un
 const gaya = neon ? `--primer:${hex(st.warna_primer, '#8B5CF6')};--aksen:${hex(st.warna_aksen, '#A3E635')}`
   : `--primer:${hex(sd.primer, '#243B5A')};--aksen:${hex(sd.aksen, '#F9CDA9')};--latar:${latar};--sudut:${sudut}px`;
 const atrHtml = `<html lang="id" data-gaya="${neon ? 'neon' : 'studio'}" data-hero="${sd.hero === 'kartu' ? 'kartu' : 'penuh'}" data-latar="${neon || st.latar !== 'gambar' ? esc(st.latar || 'gradasi') : 'polos'}" data-cap="${esc(cap)}" style="${gaya}">`;
+/* ---------- aplikasi yang bisa dipasang di HP ----------
+ * Ikon mengikuti logo dari menu Tampilan bila berkasnya persegi dan minimal 144 px (syarat Android).
+ * Selain itu dipakai ikon bawaan di assets/img. */
+function ukuranGambar(f) {
+  try {
+    const b = fs.readFileSync(f);
+    if (b.readUInt32BE(0) === 0x89504E47) return { t: 'image/png', w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+    if (b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') {
+      const j = b.toString('latin1', 12, 16);
+      if (j === 'VP8X') return { t: 'image/webp', w: b.readUIntLE(24, 3) + 1, h: b.readUIntLE(27, 3) + 1 };
+      if (j === 'VP8L') { const n = b.readUInt32LE(21); return { t: 'image/webp', w: (n & 0x3FFF) + 1, h: ((n >>> 14) & 0x3FFF) + 1 }; }
+      if (j === 'VP8 ') return { t: 'image/webp', w: b.readUInt16LE(26) & 0x3FFF, h: b.readUInt16LE(28) & 0x3FFF };
+    }
+  } catch { }
+  return null;
+}
+const logoRel = /^media\//.test(st.logo_url || '') ? st.logo_url : '';
+const uk = logoRel ? ukuranGambar(path.join(KELUAR, logoRel)) : null;
+const logoLayak = !!uk && uk.w === uk.h && uk.w >= 144;
+const ikonApp = logoLayak ? [{ src: basePath + logoRel, sizes: `${uk.w}x${uk.h}`, type: uk.t, purpose: 'any' }]
+  : ['any', 'maskable'].flatMap(purpose => [192, 512].map(n => ({ src: `${basePath}assets/img/ikon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose })));
+fs.writeFileSync(path.join(KELUAR, 'manifest.webmanifest'), JSON.stringify({
+  id: basePath, name: nama, short_name: nama, description: potong(st.seo_deskripsi, 160) || undefined, lang: 'id',
+  start_url: basePath, scope: basePath, display: 'standalone', background_color: latar, theme_color: latar, icons: ikonApp
+}));
+// Admin adalah aplikasi tersendiri: ikon, nama, dan halaman awalnya berbeda dari toko.
+fs.writeFileSync(path.join(KELUAR, 'admin/manifest.webmanifest'), JSON.stringify({
+  id: basePath + 'admin/', name: 'Admin ' + nama, short_name: 'Admin', lang: 'id',
+  start_url: basePath + 'admin/', scope: basePath + 'admin/', display: 'standalone', background_color: '#0A0A12', theme_color: '#0A0A12',
+  icons: ['any', 'maskable'].flatMap(purpose => [192, 512].map(n => ({ src: `${basePath}assets/img/admin-${n}.png`, sizes: `${n}x${n}`, type: 'image/png', purpose })))
+}));
+const kepalaAdmin = `<link rel="manifest" href="${basePath}admin/manifest.webmanifest">\n<link rel="apple-touch-icon" href="${basePath}assets/img/admin-apple.png">\n<meta name="apple-mobile-web-app-title" content="Admin">\n</head>`;
+const kepalaApp = `<link rel="manifest" href="${basePath}manifest.webmanifest">\n<link rel="apple-touch-icon" href="${basePath}assets/img/ikon-apple.png">\n<meta name="apple-mobile-web-app-title" content="${esc(nama)}">\n</head>`;
 const sidik = {};
 function sidikBerkas(rel) {
   if (!(rel in sidik)) { try { sidik[rel] = crypto.createHash('sha1').update(fs.readFileSync(path.join(KELUAR, rel))).digest('hex').slice(0, 10); } catch { sidik[rel] = ''; } }
@@ -135,15 +168,19 @@ const capAdmin = crypto.createHash('sha1').update(JS_ADMIN.map(sidikBerkas).join
     if (!n.endsWith('.html')) continue;
     let h = fs.readFileSync(f, 'utf8');
     h = h.replace(/(assets\/(?:css|js)\/[\w-]+\.(?:css|js))\?v=[^"]*/g, (m, rel) => sidikBerkas(rel) ? `${rel}?v=${sidikBerkas(rel)}` : m);
-    if (path.relative(KELUAR, f).startsWith('admin')) h = h.replace('<html lang="id">', `<html lang="id" data-cap-admin="${capAdmin}">`);
+    if (path.relative(KELUAR, f).startsWith('admin')) h = h.replace('<html lang="id">', `<html lang="id" data-cap-admin="${capAdmin}">`).replace('</head>', () => kepalaAdmin);
     else {
       h = h.replace(/<html lang="id" data-gaya="studio">/, atrHtml).replace(/<meta name="theme-color" content="[^"]*">/, `<meta name="theme-color" content="${latar}">`)
         .replace(/<meta name="color-scheme" content="[^"]*">/, `<meta name="color-scheme" content="${neon ? 'dark' : 'light'}">`);
+      if (/<body data-page=/.test(h)) h = h.replace('</head>', () => kepalaApp);
       if (neon) h = h.replace('family=Plus+Jakarta+Sans', 'family=Sora');
     }
     fs.writeFileSync(f, h);
   }
 })(KELUAR);
+// Versi service worker = sidik halaman offline, jadi hanya berganti bila halaman itu berubah.
+const fSw = path.join(KELUAR, 'sw.js');
+if (fs.existsSync(fSw)) fs.writeFileSync(fSw, fs.readFileSync(fSw, 'utf8').replace('{{VERSI}}', sidikBerkas('offline.html')));
 fs.writeFileSync(path.join(KELUAR, 'data/tayang.json'), JSON.stringify({ v: versi.v, waktu: versi.waktu, admin: capAdmin }));
 
-console.log(`✅ Build selesai: ${jumlah} halaman produk, data v${versi.v}, base ${basePath}, situs ${situsUrl}`);
+console.log(`✅ Build selesai: ${jumlah} halaman produk, ikon aplikasi ${logoLayak ? 'dari logo' : 'bawaan' + (uk ? ` (logo ${uk.w}x${uk.h})` : '')}, data v${versi.v}, base ${basePath}, situs ${situsUrl}`);
